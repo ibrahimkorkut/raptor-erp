@@ -284,7 +284,7 @@ function seedDb(): DemoDb {
     ],
     studioRules: [
       { id: 'sr-1', name: 'Kritik Stok → Satınalma Taslağı', trigger_event: 'inventory.low_stock', action_type: 'CREATE_PURCHASE_REQUEST', enabled: true, run_count: 14 },
-      { id: 'sr-2', name: 'Fatura Kesilince → RabbitMQ & Bildirim', trigger_event: 'finance.invoice.issued', action_type: 'PUBLISH_WEBHOOK', enabled: true, run_count: 38 },
+      { id: 'sr-2', name: 'Fatura Kesilince → Webhook & Ekip Bildirimi', trigger_event: 'finance.invoice.issued', action_type: 'PUBLISH_WEBHOOK', enabled: true, run_count: 38 },
       { id: 'sr-3', name: 'QC Fail → Otomatik NCR Uyarısı', trigger_event: 'quality.check.failed', action_type: 'CREATE_QUALITY_ALERT', enabled: true, run_count: 5 },
     ],
     discussChannels: [

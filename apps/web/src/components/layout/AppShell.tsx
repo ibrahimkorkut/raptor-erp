@@ -537,8 +537,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                   <div className="space-y-2 text-xs">
                     <div className="p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900">
-                      <div className="font-semibold text-emerald-800 dark:text-emerald-300">RLS Tenant Isolation Active</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">PostgreSQL FORCE RLS verified.</div>
+                      <div className="font-semibold text-emerald-800 dark:text-emerald-300">Kurumsal İzolasyon Aktif</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">Şirket verileriniz şifreli izole alanda korunuyor.</div>
                     </div>
                     <div className="p-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900">
                       <div className="font-semibold text-amber-800 dark:text-amber-300">Low Stock Watch</div>

@@ -76,7 +76,7 @@ export default function OverviewPage() {
         title={t('nav.overview')}
         subtitle={
           locale === 'tr-TR'
-            ? 'Canlı PostgreSQL verileriyle finans, stok, sipariş ve Bursa OSB üretim özeti.'
+            ? 'Gerçek zamanlı verilerle finans, stok, sipariş ve Bursa OSB üretim özeti.'
             : 'Real-time finance, inventory, orders, and Bursa OSB manufacturing summary.'
         }
         actions={
@@ -208,7 +208,7 @@ export default function OverviewPage() {
                   {locale === 'tr-TR' ? 'Fatura toplamlarına dayalı dönem dağılımı' : 'Derived from posted invoice totals'}
                 </p>
               </div>
-              <Badge tone="lime">LIVE SQL</Badge>
+              <Badge tone="lime">{locale === 'tr-TR' ? 'CANLI VERİ' : 'LIVE DATA'}</Badge>
             </div>
             <div className="h-[270px] w-full">
               <ResponsiveContainer width="100%" height="100%">

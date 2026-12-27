@@ -33,9 +33,9 @@ const TOUR_STEPS: TourStep[] = [
     titleTr: "RAPTOR ERP'ye Hoş Geldiniz!",
     titleEn: 'Welcome to RAPTOR ERP!',
     bodyTr:
-      'Bursa OSB sanayisine özel geliştirilen, Rust + PostgreSQL RLS altyapılı 24 modüllü Odoo & SAP birleşik ERP platformunu 1 dakikada tanıyalım. İstediğiniz an Atla diyebilir veya üst bardaki ? simgesiyle tekrar açabilirsiniz.',
+      'Bursa OSB sanayisine özel geliştirilen, 24 modüllü yeni nesil kurumsal ERP platformunu 1 dakikada tanıyalım. İstediğiniz an Atla diyebilir veya üst bardaki ? simgesiyle tekrar açabilirsiniz.',
     bodyEn:
-      'Let’s take a 1-minute tour of the 24-module Odoo & SAP-inspired ERP engineered in Bursa with Rust and PostgreSQL FORCE RLS. Skip anytime or replay from the ? icon in the top bar.',
+      'Let’s take a 1-minute tour of the 24-module enterprise cloud ERP engineered in Bursa. Skip anytime or replay from the ? icon in the top bar.',
   },
   {
     key: 'sidebar',

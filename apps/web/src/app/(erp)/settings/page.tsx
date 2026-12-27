@@ -39,7 +39,7 @@ const MODULE_META: Record<string, { name: string; desc: string }> = {
   crm: { name: 'CRM & Pipeline', desc: 'Fırsat Kanban, adaylar ve aktiviteler' },
   hr: { name: 'İnsan Kaynakları & Vardiya', desc: 'Personel sicil, vardiya, izin onayı' },
   reports: { name: 'Raporlar & Dışa Aktarım', desc: 'Analitik grafikler, CSV/PDF' },
-  integrations: { name: 'Entegrasyonlar & Event Bus', desc: 'TCMB kur, RabbitMQ, API anahtarları' },
+  integrations: { name: 'Entegrasyonlar & Event Bus', desc: 'TCMB kur, olay akışı, API anahtarları' },
 };
 
 export default function SettingsPage() {
@@ -313,9 +313,9 @@ export default function SettingsPage() {
 
       {tab === 'security' && (
         <Card className="p-5 space-y-3 max-w-xl">
-          <h2 className="text-sm font-bold">Argon2id + JWT Rotation + TOTP 2FA</h2>
+          <h2 className="text-sm font-bold">Gelişmiş Oturum Güvenliği &amp; 2FA (TOTP)</h2>
           <p className="text-xs text-slate-500">
-            Tüm oturumlar Redis destekli kara liste ile korunur ve her istek PostgreSQL FORCE RLS altında çalışır.
+            Tüm oturumlar uçtan uca şifreleme, dinamik oturum doğrulama ve şirket bazlı tam veri izolasyonu ile korunur.
           </p>
           <Button onClick={() => init2fa.mutate()}>2FA Gizli Anahtarı Oluştur</Button>
           {totpSecret && (

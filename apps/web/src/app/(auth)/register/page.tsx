@@ -42,7 +42,7 @@ export default function RegisterPage() {
         false
       );
       await setSession(res.access_token, res.refresh_token, res.user);
-      showToast('Organizasyonunuz izole RLS ortamında oluşturuldu!');
+      showToast('Organizasyonunuz izole kurumsal ortamda oluşturuldu!');
       router.push('/overview');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
@@ -59,7 +59,7 @@ export default function RegisterPage() {
             <RaptorPixelHead className="w-9 h-8" chomping />
             <div>
               <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">Yeni SaaS Organizasyon Kurulumu</h1>
-              <p className="text-xs text-slate-500">PostgreSQL RLS izole kiracı + TDHP + 14 gün deneme</p>
+              <p className="text-xs text-slate-500">İzole kurumsal çalışma alanı + TDHP + 14 gün ücretsiz deneme</p>
             </div>
           </div>
           <Link href="/login" className="text-xs font-semibold text-[#1b4327] dark:text-[#a3e635] hover:underline">

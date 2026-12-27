@@ -48,7 +48,7 @@ const APPS = [
   { key: 'documents', href: '/documents', nameTr: 'Doküman & İmza', descTr: 'Arşiv & E-Sign', icon: FileSignature, color: 'from-violet-600 to-purple-900' },
   { key: 'hr', href: '/hr', nameTr: 'İnsan Kaynakları', descTr: 'Personel, vardiya, izin', icon: UserCheck, color: 'from-pink-600 to-rose-800' },
   { key: 'reports', href: '/reports', nameTr: 'Raporlar', descTr: 'Analitik, CSV & PDF', icon: BarChart3, color: 'from-blue-600 to-slate-900' },
-  { key: 'integrations', href: '/integrations', nameTr: 'Entegrasyonlar', descTr: 'TCMB, RabbitMQ, API', icon: PlugZap, color: 'from-emerald-600 to-[#111612]' },
+  { key: 'integrations', href: '/integrations', nameTr: 'Entegrasyonlar', descTr: 'TCMB, Webhook, API', icon: PlugZap, color: 'from-emerald-600 to-[#111612]' },
   { key: 'studio', href: '/settings?tab=studio', nameTr: 'Odoo Studio', descTr: 'Özel alan & otomasyon', icon: Wand2, color: 'from-lime-500 to-green-800' },
   { key: 'discuss', href: '/discuss', nameTr: 'Discuss & Chat', descTr: 'Kanallar & canlı destek', icon: MessageCircle, color: 'from-emerald-500 to-teal-700' },
   { key: 'calendar', href: '/calendar', nameTr: 'Takvim & Ajanda', descTr: 'Toplantı & tetkik planı', icon: CalendarDays, color: 'from-sky-500 to-blue-800' },

@@ -51,7 +51,7 @@ export default function IntegrationsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Entegrasyonlar & Event Bus"
-        subtitle="Canlı TCMB kur servisi, RabbitMQ (raptor.events) mesaj akışı ve REST API anahtar yönetimi."
+        subtitle="Canlı TCMB kur servisi, gerçek zamanlı olay akışı (Webhook / Event Bus) ve REST API anahtar yönetimi."
         actions={
           <Button onClick={() => syncFx.mutate()} disabled={syncFx.isPending}>
             <RefreshCw className={`w-3.5 h-3.5 ${syncFx.isPending ? 'animate-spin' : ''}`} /> TCMB Kurlarını Çek
@@ -78,7 +78,7 @@ export default function IntegrationsPage() {
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Radio className="w-4 h-4 text-[#22c55e]" /> RabbitMQ Event Akışı
+              <Radio className="w-4 h-4 text-[#22c55e]" /> Canlı Olay Akışı (Event Bus)
             </h2>
             <Badge tone="lime">raptor.events</Badge>
           </div>

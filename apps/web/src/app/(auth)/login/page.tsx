@@ -75,22 +75,24 @@ export default function LoginPage() {
         <div className="space-y-5 sm:space-y-6 my-6 lg:my-12 relative z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1b2f1e] border border-[#2c4d31] text-[#a3e635] text-xs font-semibold">
             <span className="w-2 h-2 rounded-full bg-[#4ade80] animate-pulse" />
-            Rust Axum · Supabase PostgreSQL RLS · Next.js 15
+            Kurumsal Bulut ERP · 24 Entegre Modül · 7/24 Kesintisiz
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
             SAP &amp; Odoo gücü,<br />
             <span className="text-[#a3e635]">Bursa sanayisine</span> özel hız.
           </h1>
-          <p className="text-sm text-slate-300/85 max-w-md leading-relaxed">
-            Çoklu şirket, çoklu depo, TDHP muhasebe, GİB UBL-TR e-Fatura, CRM, İK ve dinamik Bursa OSB
-            üretim paketleriyle tek kurumsal SaaS platformunda tüm operasyonunuzu yönetin.
+          <p className="text-base sm:text-lg font-semibold text-white/95 max-w-md leading-snug">
+            &ldquo;Üretimden finansa, sahadan yönetime — tüm fabrikanız tek kalpte, tam kontrolde.&rdquo;
+          </p>
+          <p className="text-xs sm:text-sm text-slate-300/80 max-w-md leading-relaxed">
+            Çoklu şirket, depo, e-Fatura, CRM, İK ve Bursa OSB üretim operasyonlarınızı tek bulut platformunda hızla yönetin.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
             {[
-              { icon: ShieldCheck, title: 'Çift Kilit RLS', desc: 'PostgreSQL kiracı izolasyonu' },
-              { icon: Factory, title: 'Bursa OSB', desc: 'BOSB · DOSAB · İnegöl profilleri' },
-              { icon: Layers, title: 'Rust Engine', desc: 'Yüksek hız, sıfır GC' },
+              { icon: ShieldCheck, title: 'Tam Veri İzolasyonu', desc: 'Şirket bazlı şifreli bulut koruması' },
+              { icon: Factory, title: 'Bursa OSB Uyumlu', desc: 'BOSB · DOSAB · İnegöl hazır profilleri' },
+              { icon: Layers, title: 'Anlık Performans', desc: 'Milisaniye tepki, kesintisiz çalışma' },
             ].map((f) => (
               <div key={f.title} className="p-3.5 rounded-2xl bg-[#162017] border border-[#223325]">
                 <f.icon className="w-4 h-4 text-[#a3e635] mb-2" />

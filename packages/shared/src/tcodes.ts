@@ -29,7 +29,7 @@ export const RAPTOR_TCODES: TCodeEntry[] = [
   { code: 'CRM01', route: '/crm', labelTr: 'CRM Satış Fırsatları (Kanban)', labelEn: 'CRM Opportunity Pipeline', module: 'crm', keywords: ['crm', 'lead', 'firsat', 'pipeline', 'kanban'] },
   { code: 'HR01', route: '/hr', labelTr: 'İnsan Kaynakları & Vardiya', labelEn: 'Human Resources & Shifts', module: 'hr', keywords: ['ik', 'personel', 'izin', 'bordro', 'hr', 'employee', 'leave'] },
   { code: 'RPT01', route: '/reports', labelTr: 'Raporlar & Excel/PDF Dışa Aktarım', labelEn: 'Reports & CSV/PDF Export', module: 'reports', keywords: ['rapor', 'excel', 'csv', 'pdf', 'analytics', 'report'] },
-  { code: 'INT01', route: '/integrations', labelTr: 'TCMB Kur, RabbitMQ & API Anahtarları', labelEn: 'FX Sync, RabbitMQ & API Keys', module: 'integrations', keywords: ['tcmb', 'kur', 'rabbitmq', 'api', 'webhook', 'ubl'] },
+  { code: 'INT01', route: '/integrations', labelTr: 'TCMB Kur, Olay Akışı & API Anahtarları', labelEn: 'FX Sync, Event Bus & API Keys', module: 'integrations', keywords: ['tcmb', 'kur', 'event', 'api', 'webhook', 'ubl'] },
   { code: 'ADM01', route: '/settings', labelTr: 'Ayarlar, RBAC & Bursa OSB Modülleri', labelEn: 'Settings, RBAC & OSB Module Store', module: 'settings', keywords: ['ayar', 'rbac', 'rol', 'yetki', 'audit', 'modul', 'settings', 'admin'] },
   { code: 'DIS01', route: '/discuss', labelTr: 'Discuss Ekip İletişimi & Canlı Destek', labelEn: 'Discuss Channels & Livechat', module: 'discuss', keywords: ['discuss', 'chat', 'mesaj', 'kanal', 'livechat', 'sohbet'] },
   { code: 'CAL01', route: '/calendar', labelTr: 'Kurumsal Takvim & Ajanda', labelEn: 'Corporate Calendar & Agenda', module: 'calendar', keywords: ['takvim', 'calendar', 'toplanti', 'ajanda', 'visit', 'audit'] },

@@ -17,7 +17,7 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: 'RAPTOR ERP — Engineered in Bursa. Built for Business.',
-  description: 'Multi-tenant Enterprise SaaS ERP powered by Rust, PostgreSQL RLS, Next.js 15, and Expo.',
+  description: 'Multi-tenant Enterprise Cloud ERP engineered in Bursa for manufacturing, finance, logistics, and operations.',
   icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/favicon.ico` },
 };
 
