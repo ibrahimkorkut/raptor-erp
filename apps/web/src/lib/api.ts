@@ -1,3 +1,6 @@
+import { demoDownloadFile, demoFetch } from './demoEngine';
+
+export const IS_STATIC_DEMO = process.env.NEXT_PUBLIC_STATIC_DEMO === 'true';
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export function getAccessToken(): string | null {
@@ -25,6 +28,10 @@ export async function apiFetch<T>(
   options: RequestInit = {},
   retryOn401 = true
 ): Promise<T> {
+  if (IS_STATIC_DEMO) {
+    return demoFetch<T>(path, options);
+  }
+
   const token = getAccessToken();
   const companyId = typeof window !== 'undefined' ? localStorage.getItem('raptor_company_id') : null;
   const branchId = typeof window !== 'undefined' ? localStorage.getItem('raptor_branch_id') : null;
@@ -73,6 +80,10 @@ export async function apiFetch<T>(
 }
 
 export async function downloadProtectedFile(path: string, filename: string) {
+  if (IS_STATIC_DEMO) {
+    demoDownloadFile(path, filename);
+    return;
+  }
   const token = getAccessToken();
   const res = await fetch(`${API_BASE}/api/v1${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},

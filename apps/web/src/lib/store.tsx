@@ -130,7 +130,7 @@ export function RaptorProvider({ children }: { children: React.ReactNode }) {
     setCompanies([]);
     setBranches([]);
     if (typeof window !== 'undefined') {
-      window.location.href = '/login';
+      window.location.href = `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/login`;
     }
   }, []);
 

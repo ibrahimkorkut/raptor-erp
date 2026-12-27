@@ -1,0 +1,653 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { AuthUser } from '@raptor/shared';
+
+const STORAGE_KEY = 'raptor_pages_demo_db_v1';
+
+interface TenantBundle {
+  user: AuthUser;
+  companies: any[];
+  branches: any[];
+  warehouses: any[];
+  modules: { module_key: string; enabled: boolean }[];
+  users: any[];
+  roles: any[];
+  products: any[];
+  stock: any[];
+  movements: any[];
+  customers: any[];
+  salesOrders: any[];
+  suppliers: any[];
+  purchaseOrders: any[];
+  accounts: any[];
+  bankCash: any[];
+  invoices: any[];
+  journals: any[];
+  leads: any[];
+  opportunities: any[];
+  activities: any[];
+  departments: any[];
+  employees: any[];
+  leaves: any[];
+  boms: any[];
+  workOrders: any[];
+  audits: any[];
+  events: any[];
+  apiKeys: any[];
+  subscription: any;
+}
+
+interface DemoDb {
+  activeTenantSlug: string;
+  fx: { base_currency: string; quote_currency: string; rate: string; source: string; effective_date: string }[];
+  tenants: Record<string, TenantBundle>;
+}
+
+const uid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 10)}`;
+const today = () => new Date().toISOString().slice(0, 10);
+const nowIso = () => new Date().toISOString();
+
+function seedDb(): DemoDb {
+  const uludag: TenantBundle = {
+    user: {
+      id: 'u-uld-1',
+      tenant_id: 't-uld',
+      tenant_slug: 'uludag-otomotiv',
+      tenant_name: 'Uludağ Otomotiv Kalıp A.Ş.',
+      industry_profile: 'AUTOMOTIVE_OSB',
+      is_demo: true,
+      email: 'admin@uludagoto.com.tr',
+      full_name: 'Ahmet Yılmaz (Genel Müdür)',
+      locale: 'tr-TR',
+      is_super_admin: true,
+      totp_enabled: false,
+      roles: ['ADMIN'],
+      permissions: ['dashboard.read', 'finance.read', 'finance.write', 'sales.read', 'sales.write', 'purchasing.read', 'purchasing.write', 'inventory.read', 'inventory.write', 'crm.read', 'crm.write', 'hr.read', 'hr.write', 'hr.approve', 'manufacturing.read', 'manufacturing.write', 'reports.read', 'integrations.read', 'integrations.write', 'audit.read', 'settings.read', 'settings.write', 'admin.tenants'],
+    },
+    companies: [
+      { id: 'c-1', code: 'ULD-BOSB', legal_name: 'Uludağ Otomotiv Kalıp A.Ş.', tax_number: '8920145678', tax_office: 'Nilüfer VD', osb_zone: 'Bursa OSB (BOSB)', country_code: 'TR', currency: 'TRY', is_active: true },
+      { id: 'c-2', code: 'ULD-MET', legal_name: 'Uludağ Metal Yan Sanayi Ltd.', tax_number: '8920145999', tax_office: 'Setbaşı VD', osb_zone: 'Hasanağa OSB (HOSAB)', country_code: 'TR', currency: 'EUR', is_active: true },
+    ],
+    branches: [
+      { id: 'b-1', company_id: 'c-1', code: 'BOSB-01', name: 'BOSB Ana Fabrika', city: 'Bursa', district: 'Nilüfer', is_active: true },
+      { id: 'b-2', company_id: 'c-2', code: 'HOSAB-01', name: 'Hasanağa Pres Tesisi', city: 'Bursa', district: 'Nilüfer', is_active: true },
+    ],
+    warehouses: [
+      { id: 'w-1', company_id: 'c-1', branch_id: 'b-1', code: 'BOSB-ANA', name: 'BOSB Mamul Deposu', warehouse_type: 'MAIN', is_active: true },
+      { id: 'w-2', company_id: 'c-1', branch_id: 'b-1', code: 'BOSB-HAM', name: 'Hammadde Sac & Rulo Deposu', warehouse_type: 'RAW_MATERIAL', is_active: true },
+      { id: 'w-3', company_id: 'c-2', branch_id: 'b-2', code: 'HOSAB-SVK', name: 'Hasanağa Sevkiyat Deposu', warehouse_type: 'DISPATCH', is_active: true },
+    ],
+    modules: ['finance', 'sales', 'purchasing', 'inventory', 'manufacturing', 'crm', 'hr', 'reports', 'integrations'].map((module_key) => ({ module_key, enabled: true })),
+    users: [
+      { id: 'u-uld-1', email: 'admin@uludagoto.com.tr', full_name: 'Ahmet Yılmaz (Genel Müdür)', locale: 'tr-TR', is_active: true, totp_enabled: false },
+      { id: 'u-uld-2', email: 'finans@uludagoto.com.tr', full_name: 'Zeynep Çelik (Finans Müdürü)', locale: 'tr-TR', is_active: true, totp_enabled: true },
+    ],
+    roles: [
+      { id: 'r-1', code: 'ADMIN', name: 'Yönetici', description: 'Tam yetkili şirket yöneticisi', is_system: true },
+      { id: 'r-2', code: 'OPERATOR', name: 'Üretim & Depo Operatörü', description: 'Stok ve iş emri yönetimi', is_system: false },
+    ],
+    products: [
+      { id: 'p-1', sku: 'BRK-401', barcode: '8690001004012', name: 'Şasi Ön Bağlantı Braketi (Tier-1)', unit: 'PCS', cost_price: '185.00', sale_price: '310.00', currency: 'TRY', min_stock: '120', total_on_hand: '540', track_lot: true, is_active: true },
+      { id: 'p-2', sku: 'GVN-210', barcode: '8690001002100', name: 'Alüminyum Döküm Motor Gövdesi', unit: 'PCS', cost_price: '840.00', sale_price: '1490.00', currency: 'TRY', min_stock: '40', total_on_hand: '165', track_lot: true, is_active: true },
+      { id: 'p-3', sku: 'KLP-900', barcode: '8690001009001', name: 'Progresif Sac Kesme Kalıbı P-900', unit: 'SET', cost_price: '185000.00', sale_price: '295000.00', currency: 'TRY', min_stock: '2', total_on_hand: '4', track_lot: true, is_active: true },
+      { id: 'p-4', sku: 'AKS-115', barcode: '8690001001158', name: 'Süspansiyon Salıncak Kolu Sol', unit: 'PCS', cost_price: '320.00', sale_price: '545.00', currency: 'TRY', min_stock: '80', total_on_hand: '28', track_lot: true, is_active: true },
+      { id: 'p-5', sku: 'SAC-37', barcode: '8690001000373', name: 'ST37 Soğuk Haddelenmiş Sac Rulo', unit: 'KG', cost_price: '38.50', sale_price: '48.00', currency: 'TRY', min_stock: '2000', total_on_hand: '6450', track_lot: true, is_active: true },
+      { id: 'p-6', sku: 'CNC-08', barcode: '8690001000083', name: 'Karbür CNC Kesici Uç (CNMG1204)', unit: 'PCS', cost_price: '215.00', sale_price: '290.00', currency: 'TRY', min_stock: '100', total_on_hand: '24', track_lot: true, is_active: true },
+    ],
+    stock: [
+      { warehouse_id: 'w-1', warehouse_code: 'BOSB-ANA', warehouse_name: 'BOSB Mamul Deposu', product_id: 'p-1', sku: 'BRK-401', product_name: 'Şasi Ön Bağlantı Braketi (Tier-1)', qty_on_hand: '540', qty_reserved: '0', avg_cost: '185.00' },
+      { warehouse_id: 'w-1', warehouse_code: 'BOSB-ANA', warehouse_name: 'BOSB Mamul Deposu', product_id: 'p-2', sku: 'GVN-210', product_name: 'Alüminyum Döküm Motor Gövdesi', qty_on_hand: '165', qty_reserved: '0', avg_cost: '840.00' },
+      { warehouse_id: 'w-3', warehouse_code: 'HOSAB-SVK', warehouse_name: 'Hasanağa Sevkiyat Deposu', product_id: 'p-3', sku: 'KLP-900', product_name: 'Progresif Sac Kesme Kalıbı P-900', qty_on_hand: '4', qty_reserved: '0', avg_cost: '185000.00' },
+      { warehouse_id: 'w-1', warehouse_code: 'BOSB-ANA', warehouse_name: 'BOSB Mamul Deposu', product_id: 'p-4', sku: 'AKS-115', product_name: 'Süspansiyon Salıncak Kolu Sol', qty_on_hand: '28', qty_reserved: '0', avg_cost: '320.00' },
+      { warehouse_id: 'w-2', warehouse_code: 'BOSB-HAM', warehouse_name: 'Hammadde Sac & Rulo Deposu', product_id: 'p-5', sku: 'SAC-37', product_name: 'ST37 Soğuk Haddelenmiş Sac Rulo', qty_on_hand: '6450', qty_reserved: '0', avg_cost: '38.50' },
+      { warehouse_id: 'w-2', warehouse_code: 'BOSB-HAM', warehouse_name: 'Hammadde Sac & Rulo Deposu', product_id: 'p-6', sku: 'CNC-08', product_name: 'Karbür CNC Kesici Uç (CNMG1204)', qty_on_hand: '24', qty_reserved: '0', avg_cost: '215.00' },
+    ],
+    movements: [
+      { id: 'mv-1', product_sku: 'BRK-401', product_name: 'Şasi Ön Bağlantı Braketi (Tier-1)', from_warehouse: null, to_warehouse: 'BOSB-ANA', movement_type: 'IN', quantity: '540', lot_number: 'LOT-2026-A1', created_at: nowIso() },
+      { id: 'mv-2', product_sku: 'SAC-37', product_name: 'ST37 Soğuk Haddelenmiş Sac Rulo', from_warehouse: null, to_warehouse: 'BOSB-HAM', movement_type: 'IN', quantity: '6450', lot_number: 'LOT-2026-S4', created_at: nowIso() },
+    ],
+    customers: [
+      { id: 'cu-1', code: 'MUS-001', name: 'Marmara OEM Araç Montaj A.Ş.', tax_number: '4120056789', city: 'Bursa', segment: 'TIER1_OEM', currency: 'TRY', credit_limit: '2500000' },
+      { id: 'cu-2', code: 'MUS-002', name: 'Nilüfer Otomotiv Sistemleri Ltd.', tax_number: '6230098765', city: 'Bursa', segment: 'TIER1_OEM', currency: 'TRY', credit_limit: '950000' },
+      { id: 'cu-3', code: 'MUS-003', name: 'RheinAuto Zulieferer GmbH', tax_number: 'DE29874125', city: 'Stuttgart', segment: 'EXPORT', currency: 'EUR', credit_limit: '450000' },
+    ],
+    salesOrders: [
+      { id: 'so-1', customer_id: 'cu-1', customer_name: 'Marmara OEM Araç Montaj A.Ş.', doc_type: 'ORDER', order_no: 'SO-BOSB-1041', order_date: '2026-12-20', status: 'CONFIRMED', delivery_status: 'PENDING', currency: 'TRY', subtotal: '485000', tax_total: '97000', grand_total: '582000', lines: [{ product_id: 'p-1', quantity: 1000 }] },
+      { id: 'so-2', customer_id: 'cu-3', customer_name: 'RheinAuto Zulieferer GmbH', doc_type: 'QUOTATION', order_no: 'QT-BOSB-1042', order_date: '2026-12-24', status: 'DRAFT', delivery_status: 'PENDING', currency: 'EUR', subtotal: '120000', tax_total: '0', grand_total: '120000', lines: [{ product_id: 'p-2', quantity: 80 }] },
+    ],
+    suppliers: [
+      { id: 'su-1', code: 'TED-001', name: 'Karabük Yassı Çelik San. A.Ş.', city: 'Karabük', currency: 'TRY', payment_terms_days: 45 },
+      { id: 'su-2', code: 'TED-002', name: 'Bursa CNC Takım & Kalıp Ltd.', city: 'Bursa', currency: 'TRY', payment_terms_days: 30 },
+    ],
+    purchaseOrders: [
+      { id: 'po-1', supplier_id: 'su-1', supplier_name: 'Karabük Yassı Çelik San. A.Ş.', doc_type: 'ORDER', order_no: 'PO-HAM-2088', order_date: '2026-12-18', status: 'APPROVED', receipt_status: 'PENDING', currency: 'TRY', subtotal: '192500', tax_total: '38500', grand_total: '231000', lines: [{ product_id: 'p-5', quantity: 5000, unit_cost: 38.5 }] },
+    ],
+    accounts: [
+      { id: 'ac-100', code: '100', name: 'Kasa', account_type: 'ASSET', currency: 'TRY', is_system: true },
+      { id: 'ac-102', code: '102', name: 'Bankalar', account_type: 'ASSET', currency: 'TRY', is_system: true },
+      { id: 'ac-120', code: '120', name: 'Alıcılar', account_type: 'ASSET', currency: 'TRY', is_system: true },
+      { id: 'ac-150', code: '150', name: 'İlk Madde ve Malzeme', account_type: 'ASSET', currency: 'TRY', is_system: true },
+      { id: 'ac-152', code: '152', name: 'Mamuller', account_type: 'ASSET', currency: 'TRY', is_system: true },
+      { id: 'ac-191', code: '191', name: 'İndirilecek KDV', account_type: 'ASSET', currency: 'TRY', is_system: true },
+      { id: 'ac-320', code: '320', name: 'Satıcılar', account_type: 'LIABILITY', currency: 'TRY', is_system: true },
+      { id: 'ac-391', code: '391', name: 'Hesaplanan KDV', account_type: 'LIABILITY', currency: 'TRY', is_system: true },
+      { id: 'ac-500', code: '500', name: 'Sermaye', account_type: 'EQUITY', currency: 'TRY', is_system: true },
+      { id: 'ac-600', code: '600', name: 'Yurtiçi Satışlar', account_type: 'REVENUE', currency: 'TRY', is_system: true },
+      { id: 'ac-601', code: '601', name: 'Yurtdışı Satışlar (Gemlik İhracat)', account_type: 'REVENUE', currency: 'TRY', is_system: true },
+      { id: 'ac-770', code: '770', name: 'Genel Yönetim Giderleri', account_type: 'EXPENSE', currency: 'TRY', is_system: true },
+    ],
+    bankCash: [
+      { id: 'bk-1', account_kind: 'BANK', name: 'BOSB Ticari TL Hesabı', bank_name: 'Garanti BBVA', iban: 'TR420006200044100006298741', currency: 'TRY', balance: '2485000.00' },
+      { id: 'bk-2', account_kind: 'BANK', name: 'Gemlik İhracat EUR Hesabı', bank_name: 'İş Bankası', iban: 'TR180006400000222115544332', currency: 'EUR', balance: '142500.00' },
+      { id: 'bk-3', account_kind: 'CASH', name: 'Merkez Fabrika TL Kasası', bank_name: null, iban: null, currency: 'TRY', balance: '68400.00' },
+    ],
+    invoices: [
+      { id: 'inv-1', invoice_type: 'SALES', invoice_no: 'ULD2026000101', party_name: 'Marmara OEM Araç Montaj A.Ş.', issue_date: '2026-12-05', due_date: '2027-01-04', currency: 'TRY', subtotal: '1450000', tax_total: '290000', grand_total: '1740000', paid_amount: '1740000', status: 'PAID', is_demo: true },
+      { id: 'inv-2', invoice_type: 'SALES', invoice_no: 'ULD2026000102', party_name: 'Nilüfer Otomotiv Sistemleri Ltd.', issue_date: '2026-12-14', due_date: '2027-01-13', currency: 'TRY', subtotal: '680000', tax_total: '136000', grand_total: '816000', paid_amount: '400000', status: 'PARTIAL', is_demo: true },
+      { id: 'inv-3', invoice_type: 'SALES', invoice_no: 'ULD2026000103', party_name: 'RheinAuto Zulieferer GmbH', issue_date: '2026-12-20', due_date: '2027-01-19', currency: 'TRY', subtotal: '920000', tax_total: '0', grand_total: '920000', paid_amount: '0', status: 'ISSUED', is_demo: true },
+      { id: 'inv-4', invoice_type: 'PURCHASE', invoice_no: 'KRB2026000845', party_name: 'Karabük Yassı Çelik San. A.Ş.', issue_date: '2026-12-08', due_date: '2027-01-22', currency: 'TRY', subtotal: '940000', tax_total: '188000', grand_total: '1128000', paid_amount: '1128000', status: 'PAID', is_demo: true },
+      { id: 'inv-5', invoice_type: 'PURCHASE', invoice_no: 'BCN2026000312', party_name: 'Bursa CNC Takım & Kalıp Ltd.', issue_date: '2026-12-18', due_date: '2027-01-17', currency: 'TRY', subtotal: '295000', tax_total: '59000', grand_total: '354000', paid_amount: '0', status: 'ISSUED', is_demo: true },
+    ],
+    journals: [
+      { id: 'je-1', entry_no: 'YEV-2026-0001', entry_date: '2026-12-05', description: 'Aralık OEM Satış Faturası Tahakkuku (DEMO)', status: 'POSTED', total_debit: '1740000', total_credit: '1740000', lines: [{ account_id: 'ac-120', debit: 1740000, credit: 0 }, { account_id: 'ac-600', debit: 0, credit: 1450000 }, { account_id: 'ac-391', debit: 0, credit: 290000 }] },
+      { id: 'je-2', entry_no: 'YEV-2026-0002', entry_date: '2026-12-08', description: 'ST37 Sac Rulo Hammadde Alımı (DEMO)', status: 'POSTED', total_debit: '1128000', total_credit: '1128000', lines: [{ account_id: 'ac-150', debit: 940000, credit: 0 }, { account_id: 'ac-191', debit: 188000, credit: 0 }, { account_id: 'ac-320', debit: 0, credit: 1128000 }] },
+    ],
+    leads: [
+      { id: 'ld-1', name: 'Selim Kaya', company_name: 'NOSAB Döküm San. A.Ş.', email: 'selim@nosabdokum.com.tr', source: 'FAIR_WIN', segment: 'OSB_INDUSTRIAL', status: 'QUALIFIED' },
+      { id: 'ld-2', name: 'Elena Schmidt', company_name: 'Bavaria E-Drive AG', email: 'e.schmidt@bavaria-edrive.de', source: 'LINKEDIN', segment: 'EXPORT', status: 'CONTACTED' },
+      { id: 'ld-3', name: 'Hakan Demir', company_name: 'Kayapa Makine Ltd.', email: 'hakan@kayapamakine.com', source: 'REFERRAL', segment: 'OSB_INDUSTRIAL', status: 'NEW' },
+    ],
+    opportunities: [
+      { id: 'op-1', title: 'EV Batarya Muhafaza Kalıbı (P-2027)', party_name: 'Marmara OEM Araç Montaj A.Ş.', stage: 'NEGOTIATION', expected_value: '1850000', currency: 'TRY', probability: 80 },
+      { id: 'op-2', title: 'Alüminyum Braket Yıllık Tedarik', party_name: 'RheinAuto Zulieferer GmbH', stage: 'PROPOSAL', expected_value: '320000', currency: 'EUR', probability: 60 },
+      { id: 'op-3', title: 'Süspansiyon Kolu Faz-2 Hattı', party_name: 'Nilüfer Otomotiv Sistemleri Ltd.', stage: 'QUALIFIED', expected_value: '740000', currency: 'TRY', probability: 35 },
+      { id: 'op-4', title: 'Pres Kalıp Revizyon Sözleşmesi', party_name: 'NOSAB Döküm San. A.Ş.', stage: 'NEW', expected_value: '260000', currency: 'TRY', probability: 15 },
+      { id: 'op-5', title: 'Q4 Yedek Parça İhracat Anlaşması', party_name: 'Bavaria E-Drive AG', stage: 'WON', expected_value: '195000', currency: 'EUR', probability: 100 },
+    ],
+    activities: [
+      { id: 'act-1', activity_type: 'MEETING', subject: 'Marmara OEM teknik çizim revizyon toplantısı' },
+      { id: 'act-2', activity_type: 'CALL', subject: 'Gemlik gümrük müşaviri navlun teyidi' },
+      { id: 'act-3', activity_type: 'TASK', subject: 'IATF 16949 kalite dosya güncellemesi' },
+    ],
+    departments: [
+      { id: 'd-1', code: 'URT', name: 'Üretim & Kalıphane' },
+      { id: 'd-2', code: 'KLT', name: 'Kalite Güvence (IATF)' },
+      { id: 'd-3', code: 'FIN', name: 'Finans & Muhasebe' },
+    ],
+    employees: [
+      { id: 'e-1', employee_no: 'EMP-101', full_name: 'Mehmet Aydın', email: 'm.aydin@uludagoto.com.tr', department_name: 'Üretim & Kalıphane', hire_date: '2022-03-14', base_salary: '62000', currency: 'TRY', shift_code: 'DAY_08_17', status: 'ACTIVE' },
+      { id: 'e-2', employee_no: 'EMP-102', full_name: 'Zeynep Çelik', email: 'z.celik@uludagoto.com.tr', department_name: 'Kalite Güvence (IATF)', hire_date: '2023-01-10', base_salary: '58000', currency: 'TRY', shift_code: 'SHIFT_A_07_15', status: 'ACTIVE' },
+      { id: 'e-3', employee_no: 'EMP-103', full_name: 'Emre Koç', email: 'e.koc@uludagoto.com.tr', department_name: 'Finans & Muhasebe', hire_date: '2021-09-01', base_salary: '67000', currency: 'TRY', shift_code: 'DAY_08_17', status: 'ACTIVE' },
+      { id: 'e-4', employee_no: 'EMP-104', full_name: 'Ayşe Şahin', email: 'a.sahin@uludagoto.com.tr', department_name: 'Üretim & Kalıphane', hire_date: '2024-02-20', base_salary: '49000', currency: 'TRY', shift_code: 'SHIFT_B_15_23', status: 'ON_LEAVE' },
+    ],
+    leaves: [
+      { id: 'lv-1', employee_id: 'e-1', employee_name: 'Mehmet Aydın', leave_type: 'ANNUAL', start_date: '2026-12-28', end_date: '2027-01-02', days: '4.0', status: 'PENDING', reason: 'Yıl sonu yıllık izin talebi' },
+      { id: 'lv-2', employee_id: 'e-4', employee_name: 'Ayşe Şahin', leave_type: 'SICK', start_date: '2026-12-22', end_date: '2026-12-24', days: '2.0', status: 'APPROVED', reason: 'Sağlık raporu' },
+    ],
+    boms: [
+      { id: 'bom-1', code: 'BOM-BRK-401', product_id: 'p-1', product_name: 'Şasi Ön Bağlantı Braketi (Tier-1)', version: 'v2.1', industry_profile: 'AUTOMOTIVE_OSB', is_active: true, component_count: 2 },
+    ],
+    workOrders: [
+      { id: 'wo-1', wo_no: 'WO-BOSB-401', product_id: 'p-1', product_name: 'Şasi Ön Bağlantı Braketi (Tier-1)', planned_qty: '1000', completed_qty: '640', scrap_qty: '8', lot_number: 'LOT-26-BRK41', work_center: 'BOSB-PRES-02', status: 'IN_PROGRESS', due_date: '2026-12-30' },
+      { id: 'wo-2', wo_no: 'WO-BOSB-402', product_id: 'p-1', product_name: 'Şasi Ön Bağlantı Braketi (Tier-1)', planned_qty: '450', completed_qty: '0', scrap_qty: '0', lot_number: 'LOT-26-BRK42', work_center: 'BOSB-CNC-01', status: 'PLANNED', due_date: '2027-01-06' },
+      { id: 'wo-3', wo_no: 'WO-HOSAB-403', product_id: 'p-3', product_name: 'Progresif Sac Kesme Kalıbı P-900', planned_qty: '2', completed_qty: '2', scrap_qty: '0', lot_number: 'LOT-26-KLP09', work_center: 'HOSAB-KALIP-01', status: 'QC', due_date: '2026-12-29' },
+    ],
+    audits: [
+      { id: 'au-1', actor_email: 'admin@uludagoto.com.tr', action: 'tenant.seeded', entity_type: 'tenant', created_at: nowIso() },
+      { id: 'au-2', actor_email: 'admin@uludagoto.com.tr', action: 'finance.invoice_issued', entity_type: 'invoice', created_at: nowIso() },
+    ],
+    events: [
+      { id: 'ev-1', routing_key: 'tenant.company.created', transport: 'pages-demo-bus', published_at: nowIso(), payload: { zone: 'BOSB' } },
+      { id: 'ev-2', routing_key: 'finance.invoice.issued', transport: 'pages-demo-bus', published_at: nowIso(), payload: { invoice_no: 'ULD2026000103' } },
+    ],
+    apiKeys: [],
+    subscription: { plan_code: 'ENTERPRISE_OSB', status: 'ACTIVE', max_users: 250, max_companies: 20, max_warehouses: 50, used_users: 2, used_companies: 2, used_warehouses: 3 },
+  };
+
+  const ipekyolu: TenantBundle = {
+    ...JSON.parse(JSON.stringify(uludag)),
+    user: {
+      ...uludag.user,
+      id: 'u-ipk-1',
+      tenant_id: 't-ipk',
+      tenant_slug: 'ipekyolu-tekstil',
+      tenant_name: 'İpekYolu Tekstil San. Tic. A.Ş.',
+      industry_profile: 'TEXTILE_DOSAB',
+      email: 'admin@ipekyolutekstil.com.tr',
+      full_name: 'Fatma Aksoy (Operasyon Direktörü)',
+      is_super_admin: false,
+    },
+    companies: [{ id: 'c-ipk', code: 'IPK-DOSAB', legal_name: 'İpekYolu Tekstil San. Tic. A.Ş.', tax_number: '5240011223', osb_zone: 'DOSAB (Demirtaş OSB)', currency: 'TRY', is_active: true }],
+    branches: [{ id: 'b-ipk', company_id: 'c-ipk', code: 'DOSAB-01', name: 'DOSAB Boyahane & Dokuma', city: 'Bursa', district: 'Osmangazi', is_active: true }],
+    warehouses: [{ id: 'w-ipk', company_id: 'c-ipk', branch_id: 'b-ipk', code: 'DOSAB-KUMAS', name: 'Kumaş Top Deposu', warehouse_type: 'MAIN', is_active: true }],
+    products: [{ id: 'p-ipk-1', sku: 'KMS-SZN-01', barcode: '8695001001015', name: 'Bursa İpek Karışımlı Saten Kumaş (Ekru)', unit: 'M', cost_price: '145.00', sale_price: '260.00', currency: 'TRY', min_stock: '300', total_on_hand: '1420', track_lot: true, is_active: true }],
+    stock: [{ warehouse_id: 'w-ipk', warehouse_code: 'DOSAB-KUMAS', warehouse_name: 'Kumaş Top Deposu', product_id: 'p-ipk-1', sku: 'KMS-SZN-01', product_name: 'Bursa İpek Karışımlı Saten Kumaş (Ekru)', qty_on_hand: '1420', qty_reserved: '0', avg_cost: '145.00' }],
+    customers: [{ id: 'cu-ipk', code: 'TEX-01', name: 'Milano Moda Tessile S.r.l.', city: 'Milano', segment: 'EXPORT', currency: 'EUR', credit_limit: '500000' }],
+    invoices: [{ id: 'inv-ipk-1', invoice_type: 'SALES', invoice_no: 'IPK2026000018', party_name: 'Milano Moda Tessile S.r.l.', issue_date: '2026-12-12', due_date: '2027-01-12', currency: 'TRY', subtotal: '420000', tax_total: '0', grand_total: '420000', paid_amount: '420000', status: 'PAID', is_demo: true }],
+    salesOrders: [],
+    purchaseOrders: [],
+    workOrders: [],
+    boms: [],
+    leads: [{ id: 'ld-ipk', name: 'Marco Rossi', company_name: 'Como Silk House', email: 'm.rossi@comosilk.it', source: 'FAIR', segment: 'EXPORT', status: 'QUALIFIED' }],
+    opportunities: [{ id: 'op-ipk', title: '2027 İlkbahar İpek Koleksiyonu', party_name: 'Milano Moda Tessile S.r.l.', stage: 'PROPOSAL', expected_value: '280000', currency: 'EUR', probability: 60 }],
+    audits: [{ id: 'au-ipk', actor_email: 'admin@ipekyolutekstil.com.tr', action: 'tenant.seeded', entity_type: 'tenant', created_at: nowIso() }],
+    events: [{ id: 'ev-ipk', routing_key: 'tenant.company.created', transport: 'pages-demo-bus', published_at: nowIso(), payload: { zone: 'DOSAB' } }],
+    subscription: { plan_code: 'GROWTH', status: 'TRIAL', max_users: 35, max_companies: 3, max_warehouses: 10, used_users: 1, used_companies: 1, used_warehouses: 1 },
+  };
+
+  return {
+    activeTenantSlug: 'uludag-otomotiv',
+    fx: [
+      { base_currency: 'USD', quote_currency: 'TRY', rate: '38.4520', source: 'TCMB_REFERENCE', effective_date: today() },
+      { base_currency: 'EUR', quote_currency: 'TRY', rate: '41.8910', source: 'TCMB_REFERENCE', effective_date: today() },
+      { base_currency: 'GBP', quote_currency: 'TRY', rate: '48.9250', source: 'TCMB_REFERENCE', effective_date: today() },
+    ],
+    tenants: {
+      'uludag-otomotiv': uludag,
+      'ipekyolu-tekstil': ipekyolu,
+    },
+  };
+}
+
+function loadDb(): DemoDb {
+  if (typeof window === 'undefined') return seedDb();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw) as DemoDb;
+  } catch {
+    // ignore corrupt storage
+  }
+  const db = seedDb();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  return db;
+}
+
+function saveDb(db: DemoDb) {
+  if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
+function pushAudit(t: TenantBundle, action: string, entity_type: string) {
+  t.audits.unshift({ id: uid('au'), actor_email: t.user.email, action, entity_type, created_at: nowIso() });
+  t.events.unshift({ id: uid('ev'), routing_key: action, transport: 'pages-demo-bus', published_at: nowIso(), payload: { entity_type } });
+}
+
+function buildUblXml(tenantName: string, inv: any): string {
+  const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+         xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
+  <cbc:CustomizationID>TR1.2</cbc:CustomizationID>
+  <cbc:ProfileID>TICARIFATURA</cbc:ProfileID>
+  <cbc:ID>${esc(inv.invoice_no)}</cbc:ID>
+  <cbc:IssueDate>${esc(inv.issue_date)}</cbc:IssueDate>
+  <cbc:InvoiceTypeCode>${inv.invoice_type.includes('RETURN') ? 'IADE' : 'SATIS'}</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>${esc(inv.currency)}</cbc:DocumentCurrencyCode>
+  <cac:AccountingSupplierParty><cac:Party><cac:PartyName><cbc:Name>${esc(tenantName)}</cbc:Name></cac:PartyName></cac:Party></cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty><cac:Party><cac:PartyName><cbc:Name>${esc(inv.party_name)}</cbc:Name></cac:PartyName></cac:Party></cac:AccountingCustomerParty>
+  <cac:TaxTotal><cbc:TaxAmount currencyID="${esc(inv.currency)}">${Number(inv.tax_total).toFixed(2)}</cbc:TaxAmount></cac:TaxTotal>
+  <cac:LegalMonetaryTotal><cbc:PayableAmount currencyID="${esc(inv.currency)}">${Number(inv.grand_total).toFixed(2)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
+</Invoice>`;
+}
+
+export async function demoFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const db = loadDb();
+  const method = (options.method || 'GET').toUpperCase();
+  const body = options.body ? JSON.parse(String(options.body)) : {};
+  const cleanPath = path.split('?')[0];
+  const t = db.tenants[db.activeTenantSlug] || db.tenants['uludag-otomotiv'];
+
+  // AUTH
+  if (cleanPath === '/auth/login' && method === 'POST') {
+    const slug = String(body.tenant_slug || '').toLowerCase().trim();
+    const target = db.tenants[slug];
+    if (!target) throw new Error(`Demo tenant bulunamadı: ${slug}`);
+    db.activeTenantSlug = slug;
+    pushAudit(target, 'auth.login', 'user');
+    saveDb(db);
+    return { access_token: `demo-access-${slug}`, refresh_token: `demo-refresh-${slug}`, expires_in: 3600, user: target.user } as T;
+  }
+  if (cleanPath === '/auth/register' && method === 'POST') {
+    const slug = String(body.tenant_slug || uid('org')).toLowerCase();
+    const base = JSON.parse(JSON.stringify(db.tenants['uludag-otomotiv'])) as TenantBundle;
+    base.user = { ...base.user, id: uid('u'), tenant_id: uid('t'), tenant_slug: slug, tenant_name: body.tenant_name, industry_profile: body.industry_profile || 'AUTOMOTIVE_OSB', email: body.email, full_name: body.full_name, is_demo: true, is_super_admin: false };
+    base.companies = [{ id: uid('c'), code: 'HQ', legal_name: body.tenant_name, osb_zone: 'Bursa OSB', currency: body.default_currency || 'TRY', is_active: true }];
+    base.salesOrders = [];
+    base.purchaseOrders = [];
+    base.invoices = [];
+    db.tenants[slug] = base;
+    db.activeTenantSlug = slug;
+    saveDb(db);
+    return { access_token: `demo-access-${slug}`, refresh_token: `demo-refresh-${slug}`, expires_in: 3600, user: base.user } as T;
+  }
+  if (cleanPath === '/auth/me') return t.user as T;
+  if (cleanPath === '/auth/logout') return { ok: true } as T;
+  if (cleanPath === '/auth/2fa/setup') return { secret: 'JBSWY3DPEHPK3PXP', otpauth_url: `otpauth://totp/RAPTOR-ERP:${t.user.email}` } as T;
+
+  // ORG / MODULES / RBAC / AUDIT
+  if (cleanPath === '/org/companies') return t.companies as T;
+  if (cleanPath === '/org/branches') return t.branches as T;
+  if (cleanPath === '/org/warehouses') return t.warehouses as T;
+  if (cleanPath === '/modules' && method === 'GET') return t.modules as T;
+  if (cleanPath.startsWith('/modules/') && method === 'PATCH') {
+    const key = cleanPath.replace('/modules/', '');
+    const m = t.modules.find((x) => x.module_key === key);
+    if (m) m.enabled = !!body.enabled;
+    pushAudit(t, 'module.toggled', 'tenant_module');
+    saveDb(db);
+    return (m || { module_key: key, enabled: !!body.enabled }) as T;
+  }
+  if (cleanPath === '/rbac/users') return t.users as T;
+  if (cleanPath === '/audit-logs') return t.audits as T;
+
+  // DASHBOARD
+  if (cleanPath === '/dashboard/overview') {
+    const revenue = t.invoices.filter((i) => i.invoice_type === 'SALES').reduce((s, i) => s + Number(i.grand_total), 0);
+    const expenses = t.invoices.filter((i) => i.invoice_type === 'PURCHASE').reduce((s, i) => s + Number(i.grand_total), 0);
+    const invVal = t.stock.reduce((s, b) => s + Number(b.qty_on_hand) * Number(b.avg_cost), 0);
+    const lowStock = t.products.filter((p) => Number(p.total_on_hand) <= Number(p.min_stock)).map((p) => ({ id: p.id, sku: p.sku, name: p.name, min_stock: p.min_stock, on_hand: p.total_on_hand }));
+    const factors = [['Tem', 0.12, 0.13], ['Ağu', 0.14, 0.15], ['Eyl', 0.16, 0.16], ['Eki', 0.18, 0.17], ['Kas', 0.19, 0.19], ['Ara', 0.21, 0.2]] as const;
+    return {
+      is_demo: true,
+      currency: 'TRY',
+      revenue: String(revenue),
+      expenses: String(expenses),
+      net_profit: String(revenue - expenses),
+      inventory_value: String(invVal),
+      pending_sales_orders: t.salesOrders.filter((o) => ['DRAFT', 'CONFIRMED'].includes(o.status)).length,
+      pending_purchase_orders: t.purchaseOrders.filter((o) => ['DRAFT', 'APPROVED'].includes(o.status)).length,
+      open_work_orders: t.workOrders.filter((w) => ['PLANNED', 'IN_PROGRESS', 'QC'].includes(w.status)).length,
+      pending_leaves: t.leaves.filter((l) => l.status === 'PENDING').length,
+      low_stock_count: lowStock.length,
+      monthly_trend: factors.map(([month, rf, ef]) => ({ month, revenue: String(Math.round(revenue * rf)), expenses: String(Math.round(expenses * ef)) })),
+      low_stock_items: lowStock,
+      recent_orders: t.salesOrders.slice(0, 6).map((o) => ({ id: o.id, order_no: o.order_no, party_name: o.customer_name, status: o.status, currency: o.currency, grand_total: o.grand_total, order_date: o.order_date })),
+      recent_activity: t.audits.slice(0, 8),
+      exchange_rates: db.fx,
+    } as T;
+  }
+
+  // FINANCE
+  if (cleanPath === '/finance/accounts') return t.accounts as T;
+  if (cleanPath === '/finance/bank-cash') return t.bankCash as T;
+  if (cleanPath === '/finance/invoices' && method === 'GET') return t.invoices as T;
+  if (cleanPath === '/finance/invoices' && method === 'POST') {
+    const sub = Number(body.subtotal || 0);
+    const tax = +(sub * Number(body.tax_rate ?? 20) / 100).toFixed(2);
+    const inv = { id: uid('inv'), invoice_type: body.invoice_type, invoice_no: `INV-${uid('').slice(1).toUpperCase()}`, party_name: body.party_name, issue_date: today(), due_date: today(), currency: body.currency || 'TRY', subtotal: String(sub), tax_total: String(tax), grand_total: String(sub + tax), paid_amount: '0', status: 'ISSUED', is_demo: true };
+    t.invoices.unshift(inv);
+    pushAudit(t, 'finance.invoice_created', 'invoice');
+    saveDb(db);
+    return inv as T;
+  }
+  if (cleanPath.match(/^\/finance\/invoices\/[^/]+\/pay$/) && method === 'POST') {
+    const id = cleanPath.split('/')[3];
+    const inv = t.invoices.find((i) => i.id === id);
+    if (inv) { inv.paid_amount = inv.grand_total; inv.status = 'PAID'; pushAudit(t, 'finance.invoice_paid', 'invoice'); saveDb(db); }
+    return inv as T;
+  }
+  if (cleanPath === '/finance/journals' && method === 'GET') return t.journals as T;
+  if (cleanPath === '/finance/journals' && method === 'POST') {
+    const lines = body.lines || [];
+    const sd = lines.reduce((s: number, l: any) => s + Number(l.debit || 0), 0);
+    const sc = lines.reduce((s: number, l: any) => s + Number(l.credit || 0), 0);
+    if (sd <= 0 || Math.abs(sd - sc) > 0.01) throw new Error(`Dengesiz yevmiye fişi: borç=${sd} != alacak=${sc}`);
+    const je = { id: uid('je'), entry_no: `YEV-${uid('').slice(1).toUpperCase()}`, entry_date: today(), description: body.description, status: 'POSTED', total_debit: String(sd), total_credit: String(sc), lines };
+    t.journals.unshift(je);
+    pushAudit(t, 'finance.journal_posted', 'journal_entry');
+    saveDb(db);
+    return je as T;
+  }
+  if (cleanPath === '/finance/reports/trial-balance') {
+    return t.accounts.map((a) => {
+      let d = 0; let c = 0;
+      for (const j of t.journals) for (const l of j.lines || []) if (l.account_id === a.id) { d += Number(l.debit || 0); c += Number(l.credit || 0); }
+      return { code: a.code, name: a.name, account_type: a.account_type, total_debit: String(d), total_credit: String(c), balance: String(d - c) };
+    }) as T;
+  }
+
+  // INVENTORY
+  if (cleanPath === '/inventory/products' && method === 'GET') return t.products as T;
+  if (cleanPath === '/inventory/products' && method === 'POST') {
+    const p = { id: uid('p'), sku: String(body.sku).toUpperCase(), barcode: body.barcode || null, name: body.name, unit: body.unit || 'PCS', cost_price: String(body.cost_price), sale_price: String(body.sale_price), currency: 'TRY', min_stock: String(body.min_stock ?? 10), total_on_hand: '0', track_lot: true, is_active: true };
+    t.products.unshift(p);
+    pushAudit(t, 'product.created', 'product');
+    saveDb(db);
+    return p as T;
+  }
+  if (cleanPath === '/inventory/stock') return t.stock as T;
+  if (cleanPath === '/inventory/movements') return t.movements as T;
+  if (cleanPath === '/inventory/transfers' && method === 'POST') {
+    const qty = Number(body.quantity || 0);
+    const from = t.stock.find((s) => s.warehouse_id === body.from_warehouse_id && s.product_id === body.product_id);
+    if (!from || Number(from.qty_on_hand) < qty) throw new Error('Kaynak depoda yetersiz stok.');
+    from.qty_on_hand = String(Number(from.qty_on_hand) - qty);
+    const toWh = t.warehouses.find((w) => w.id === body.to_warehouse_id);
+    const prod = t.products.find((p) => p.id === body.product_id);
+    const to = t.stock.find((s) => s.warehouse_id === body.to_warehouse_id && s.product_id === body.product_id);
+    if (to) to.qty_on_hand = String(Number(to.qty_on_hand) + qty);
+    else if (toWh && prod) t.stock.push({ warehouse_id: toWh.id, warehouse_code: toWh.code, warehouse_name: toWh.name, product_id: prod.id, sku: prod.sku, product_name: prod.name, qty_on_hand: String(qty), qty_reserved: '0', avg_cost: from.avg_cost });
+    t.movements.unshift({ id: uid('mv'), product_sku: prod?.sku || '', product_name: prod?.name || '', from_warehouse: from.warehouse_code, to_warehouse: toWh?.code || '', movement_type: 'TRANSFER', quantity: String(qty), lot_number: body.lot_number || null, created_at: nowIso() });
+    pushAudit(t, 'inventory.transfer', 'stock');
+    saveDb(db);
+    return { ok: true } as T;
+  }
+
+  // SALES
+  if (cleanPath === '/sales/customers' && method === 'GET') return t.customers as T;
+  if (cleanPath === '/sales/customers' && method === 'POST') {
+    const c = { id: uid('cu'), code: String(body.code).toUpperCase(), name: body.name, city: body.city || 'Bursa', segment: body.segment || 'ENTERPRISE', currency: body.currency || 'TRY', credit_limit: '0' };
+    t.customers.unshift(c);
+    pushAudit(t, 'customer.created', 'customer');
+    saveDb(db);
+    return c as T;
+  }
+  if (cleanPath === '/sales/orders' && method === 'GET') return t.salesOrders as T;
+  if (cleanPath === '/sales/orders' && method === 'POST') {
+    const cu = t.customers.find((c) => c.id === body.customer_id);
+    const line = body.lines[0];
+    const sub = Number(line.quantity) * Number(line.unit_price);
+    const tax = sub * 0.2;
+    const o = { id: uid('so'), customer_id: body.customer_id, customer_name: cu?.name || 'Müşteri', doc_type: body.doc_type || 'ORDER', order_no: `SO-${uid('').slice(1).toUpperCase()}`, order_date: today(), status: 'DRAFT', delivery_status: 'PENDING', currency: 'TRY', subtotal: String(sub), tax_total: String(tax), grand_total: String(sub + tax), lines: body.lines };
+    t.salesOrders.unshift(o);
+    pushAudit(t, 'sales_order.created', 'sales_order');
+    saveDb(db);
+    return o as T;
+  }
+  if (cleanPath.match(/^\/sales\/orders\/[^/]+\/(confirm|deliver|invoice)$/) && method === 'POST') {
+    const [, , , id, act] = cleanPath.split('/');
+    const o = t.salesOrders.find((x) => x.id === id);
+    if (o) {
+      if (act === 'confirm') o.status = 'CONFIRMED';
+      if (act === 'deliver') { o.status = 'DELIVERED'; o.delivery_status = 'DELIVERED'; }
+      if (act === 'invoice') {
+        o.status = 'INVOICED';
+        t.invoices.unshift({ id: uid('inv'), invoice_type: 'SALES', invoice_no: `FAT-${uid('').slice(1).toUpperCase()}`, party_name: o.customer_name, issue_date: today(), due_date: today(), currency: o.currency, subtotal: o.subtotal, tax_total: o.tax_total, grand_total: o.grand_total, paid_amount: '0', status: 'ISSUED', is_demo: true });
+      }
+      pushAudit(t, `sales_order.${act}`, 'sales_order');
+      saveDb(db);
+    }
+    return { ok: true } as T;
+  }
+
+  // PURCHASING
+  if (cleanPath === '/purchasing/suppliers' && method === 'GET') return t.suppliers as T;
+  if (cleanPath === '/purchasing/suppliers' && method === 'POST') {
+    const s = { id: uid('su'), code: String(body.code).toUpperCase(), name: body.name, city: body.city || 'Bursa', currency: body.currency || 'TRY', payment_terms_days: 30 };
+    t.suppliers.unshift(s);
+    saveDb(db);
+    return s as T;
+  }
+  if (cleanPath === '/purchasing/orders' && method === 'GET') return t.purchaseOrders as T;
+  if (cleanPath === '/purchasing/orders' && method === 'POST') {
+    const su = t.suppliers.find((x) => x.id === body.supplier_id);
+    const l = body.lines[0];
+    const sub = Number(l.quantity) * Number(l.unit_cost);
+    const po = { id: uid('po'), supplier_id: body.supplier_id, supplier_name: su?.name || 'Tedarikçi', doc_type: 'ORDER', order_no: `PO-${uid('').slice(1).toUpperCase()}`, order_date: today(), status: 'DRAFT', receipt_status: 'PENDING', currency: 'TRY', subtotal: String(sub), tax_total: String(sub * 0.2), grand_total: String(sub * 1.2), lines: body.lines };
+    t.purchaseOrders.unshift(po);
+    saveDb(db);
+    return po as T;
+  }
+  if (cleanPath.match(/^\/purchasing\/orders\/[^/]+\/receive$/) && method === 'POST') {
+    const id = cleanPath.split('/')[3];
+    const po = t.purchaseOrders.find((x) => x.id === id);
+    if (po) { po.status = 'RECEIVED'; po.receipt_status = 'RECEIVED'; pushAudit(t, 'purchase_order.received', 'purchase_order'); saveDb(db); }
+    return { ok: true } as T;
+  }
+
+  // CRM
+  if (cleanPath === '/crm/leads' && method === 'GET') return t.leads as T;
+  if (cleanPath === '/crm/leads' && method === 'POST') {
+    const l = { id: uid('ld'), name: body.name, company_name: body.company_name || null, email: body.email || null, source: 'WEBSITE', segment: 'OSB_INDUSTRIAL', status: 'NEW' };
+    t.leads.unshift(l);
+    saveDb(db);
+    return l as T;
+  }
+  if (cleanPath === '/crm/opportunities' && method === 'GET') return t.opportunities as T;
+  if (cleanPath === '/crm/opportunities' && method === 'POST') {
+    const o = { id: uid('op'), title: body.title, party_name: body.party_name, stage: 'NEW', expected_value: String(body.expected_value), currency: 'TRY', probability: 25 };
+    t.opportunities.unshift(o);
+    saveDb(db);
+    return o as T;
+  }
+  if (cleanPath.match(/^\/crm\/opportunities\/[^/]+\/stage$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const o = t.opportunities.find((x) => x.id === id);
+    const probs: Record<string, number> = { NEW: 15, QUALIFIED: 35, PROPOSAL: 60, NEGOTIATION: 80, WON: 100 };
+    if (o) { o.stage = body.stage; o.probability = probs[body.stage] ?? 50; saveDb(db); }
+    return o as T;
+  }
+  if (cleanPath === '/crm/activities') return t.activities as T;
+
+  // HR
+  if (cleanPath === '/hr/departments') return t.departments as T;
+  if (cleanPath === '/hr/employees' && method === 'GET') return t.employees as T;
+  if (cleanPath === '/hr/employees' && method === 'POST') {
+    const dept = t.departments.find((d) => d.id === body.department_id);
+    const e = { id: uid('e'), employee_no: String(body.employee_no).toUpperCase(), full_name: body.full_name, email: body.email || null, department_name: dept?.name || null, hire_date: today(), base_salary: String(body.base_salary), currency: 'TRY', shift_code: body.shift_code || 'DAY_08_17', status: 'ACTIVE' };
+    t.employees.unshift(e);
+    saveDb(db);
+    return e as T;
+  }
+  if (cleanPath === '/hr/leaves') return t.leaves as T;
+  if (cleanPath.match(/^\/hr\/leaves\/[^/]+\/decision$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const lv = t.leaves.find((x) => x.id === id);
+    if (lv) { lv.status = body.status; pushAudit(t, 'hr.leave_decided', 'leave_request'); saveDb(db); }
+    return lv as T;
+  }
+
+  // MANUFACTURING
+  if (cleanPath === '/manufacturing/boms') return t.boms as T;
+  if (cleanPath === '/manufacturing/work-orders' && method === 'GET') return t.workOrders as T;
+  if (cleanPath === '/manufacturing/work-orders' && method === 'POST') {
+    const prod = t.products.find((p) => p.id === body.product_id);
+    const wo = { id: uid('wo'), wo_no: `WO-${uid('').slice(1).toUpperCase()}`, product_id: body.product_id, product_name: prod?.name || 'Ürün', planned_qty: String(body.planned_qty), completed_qty: '0', scrap_qty: '0', lot_number: `LOT-${uid('').slice(1, 7).toUpperCase()}`, work_center: body.work_center || 'BOSB-PRES-02', status: 'PLANNED', due_date: today() };
+    t.workOrders.unshift(wo);
+    pushAudit(t, 'mfg.work_order_created', 'work_order');
+    saveDb(db);
+    return wo as T;
+  }
+  if (cleanPath.match(/^\/manufacturing\/work-orders\/[^/]+\/status$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const wo = t.workOrders.find((x) => x.id === id);
+    if (wo) { wo.status = body.status; if (body.status === 'COMPLETED') wo.completed_qty = wo.planned_qty; pushAudit(t, 'mfg.work_order_status', 'work_order'); saveDb(db); }
+    return wo as T;
+  }
+
+  // REPORTS
+  if (cleanPath === '/reports/summary') {
+    const total_sales = t.invoices.filter((i) => i.invoice_type === 'SALES').reduce((s, i) => s + Number(i.grand_total), 0);
+    const total_purchases = t.invoices.filter((i) => i.invoice_type === 'PURCHASE').reduce((s, i) => s + Number(i.grand_total), 0);
+    const invVal = t.stock.reduce((s, b) => s + Number(b.qty_on_hand) * Number(b.avg_cost), 0);
+    return {
+      total_sales: String(total_sales),
+      total_purchases: String(total_purchases),
+      gross_margin: String(total_sales - total_purchases),
+      inventory_value: String(invVal),
+      customer_count: t.customers.length,
+      supplier_count: t.suppliers.length,
+      employee_count: t.employees.filter((e) => e.status === 'ACTIVE').length,
+      open_opportunities_value: String(t.opportunities.filter((o) => !['WON', 'LOST'].includes(o.stage)).reduce((s, o) => s + Number(o.expected_value), 0)),
+    } as T;
+  }
+
+  // INTEGRATIONS
+  if (cleanPath === '/integrations/fx') return db.fx as T;
+  if (cleanPath === '/integrations/fx/sync' && method === 'POST') {
+    db.fx = db.fx.map((r) => ({ ...r, rate: (Number(r.rate) + (Math.random() - 0.5) * 0.08).toFixed(4), source: 'TCMB_DEMO_SYNC', effective_date: today() }));
+    pushAudit(t, 'integrations.fx_synced', 'exchange_rate');
+    saveDb(db);
+    return { ok: true, source: 'TCMB_DEMO_SYNC', updated: db.fx.length } as T;
+  }
+  if (cleanPath === '/integrations/events') return t.events as T;
+  if (cleanPath === '/integrations/api-keys' && method === 'GET') return t.apiKeys as T;
+  if (cleanPath === '/integrations/api-keys' && method === 'POST') {
+    const raw = `rpt_demo_${uid('').slice(1)}${uid('').slice(1)}`;
+    const k = { id: uid('ak'), name: body.name, key_prefix: raw.slice(0, 14), scopes: ['read'], revoked_at: null, created_at: nowIso() };
+    t.apiKeys.unshift(k);
+    saveDb(db);
+    return { id: k.id, name: k.name, key_prefix: k.key_prefix, secret_key: raw } as T;
+  }
+  if (cleanPath.startsWith('/integrations/api-keys/') && method === 'DELETE') {
+    const id = cleanPath.replace('/integrations/api-keys/', '');
+    const k = t.apiKeys.find((x) => x.id === id);
+    if (k) k.revoked_at = nowIso();
+    saveDb(db);
+    return { ok: true } as T;
+  }
+
+  // SAAS
+  if (cleanPath === '/saas/subscription' && method === 'GET') return t.subscription as T;
+  if (cleanPath === '/saas/subscription' && method === 'PATCH') {
+    t.subscription.plan_code = body.plan_code;
+    t.subscription.status = 'ACTIVE';
+    saveDb(db);
+    return { ok: true, plan_code: body.plan_code } as T;
+  }
+  if (cleanPath === '/saas/admin/tenants') {
+    return Object.values(db.tenants).map((tb) => ({
+      id: tb.user.tenant_id,
+      slug: tb.user.tenant_slug,
+      name: tb.user.tenant_name,
+      industry_profile: tb.user.industry_profile,
+      plan_code: tb.subscription.plan_code,
+      status: tb.subscription.status,
+      user_count: tb.users.length,
+      company_count: tb.companies.length,
+      is_demo: true,
+    })) as T;
+  }
+
+  return [] as unknown as T;
+}
+
+export function demoDownloadFile(path: string, filename: string) {
+  const db = loadDb();
+  const t = db.tenants[db.activeTenantSlug] || db.tenants['uludag-otomotiv'];
+  let content = '';
+  let mime = 'text/csv;charset=utf-8';
+
+  if (path.includes('/ubl-xml')) {
+    const id = path.split('/')[3];
+    const inv = t.invoices.find((i) => i.id === id) || t.invoices[0];
+    content = buildUblXml(t.user.tenant_name, inv);
+    mime = 'application/xml;charset=utf-8';
+  } else if (path.includes('type=inventory')) {
+    content = '\uFEFFSKU,Barcode,Name,Unit,Cost,Sale,OnHand\n' + t.products.map((p) => `${p.sku},${p.barcode || ''},"${p.name}",${p.unit},${p.cost_price},${p.sale_price},${p.total_on_hand}`).join('\n');
+  } else if (path.includes('type=sales')) {
+    content = '\uFEFFOrderNo,Customer,Date,Status,GrandTotal\n' + t.salesOrders.map((o) => `${o.order_no},"${o.customer_name}",${o.order_date},${o.status},${o.grand_total}`).join('\n');
+  } else {
+    content = '\uFEFFInvoiceNo,Type,Party,IssueDate,GrandTotal,Status\n' + t.invoices.map((i) => `${i.invoice_no},${i.invoice_type},"${i.party_name}",${i.issue_date},${i.grand_total},${i.status}`).join('\n');
+  }
+
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

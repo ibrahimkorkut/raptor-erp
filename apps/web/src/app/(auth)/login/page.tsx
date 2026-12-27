@@ -21,7 +21,9 @@ export default function LoginPage() {
   const { setSession, showToast } = useRaptor();
   const [tenantSlug, setTenantSlug] = useState('uludag-otomotiv');
   const [email, setEmail] = useState('admin@uludagoto.com.tr');
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState(
+    process.env.NEXT_PUBLIC_STATIC_DEMO === 'true' ? 'Raptor2026!' : ''
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 

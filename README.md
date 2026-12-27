@@ -9,6 +9,7 @@
   </p>
 
   <p>
+    <a href="https://ibrahimkorkut.github.io/raptor-erp/"><img src="https://img.shields.io/badge/LIVE%20DEMO-GitHub%20Pages-a3e635?style=for-the-badge&logo=githubpages&logoColor=111612" alt="Live Demo on GitHub Pages" /></a>
     <img src="https://img.shields.io/badge/Backend-Rust%20%7C%20Axum%200.8-1b4327?style=for-the-badge&logo=rust&logoColor=a3e635" alt="Rust Axum" />
     <img src="https://img.shields.io/badge/Database-Supabase%20PostgreSQL%20RLS-111612?style=for-the-badge&logo=postgresql&logoColor=4ade80" alt="PostgreSQL RLS" />
     <img src="https://img.shields.io/badge/Frontend-Next.js%2015%20%7C%20Tailwind-111612?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
