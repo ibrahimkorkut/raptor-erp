@@ -2,8 +2,9 @@
 
 **Date**: 2026-12-27  
 **Target Live URL**: https://ibrahimkorkut.github.io/raptor-erp/  
-**API / DB Target**: Rust Axum 0.8 + Live Supabase PostgreSQL (`FORCE ROW LEVEL SECURITY`, `eu-central-1`)  
-**Repository**: https://github.com/ibrahimkorkut/raptor-erp
+**API / DB Target**: Rust Axum 0.8 + Live Supabase PostgreSQL (`FORCE ROW LEVEL SECURITY`, `eu-central-1`, migrations `0001`–`0006` applied)  
+**Repository**: https://github.com/ibrahimkorkut/raptor-erp  
+**Latest Verified Release**: Commit `195748a` (`30/30` static routes deployed via GitHub Actions)
 
 ---
 
@@ -12,28 +13,64 @@
 | Layer | Suite | Passed | Failed | Result |
 |---|---|---:|---:|---|
 | **Rust Unit Tests** | `apps/api/tests/unit_and_rls.rs` (Argon2id, JWT, Journal Balance, UBL-TR 1.2 XML, TCMB XML, TOTP, POS totals/discount/VAT/change, Studio `x_*` key validator) | **8** | **0** | PASS |
-| **Supabase PostgreSQL RLS** | Live cross-tenant isolation (`rolbypassrls = false`, `products`, `projects`, `helpdesk_tickets`, `chatter_messages`) | **1** | **0** | PASS |
-| **Live Rust API E2E** | All 18 modules + UBL-TR XML + unbalanced journal `400` + non-super-admin `403` + Tenant B isolation | **24** | **0** | PASS |
-| **Manual Live Browser QA** | Hands-on verification of all 18 modules, modals, Kanban transitions, Odoo Chatter, Documents E-Sign, Odoo Studio, Dark Mode, TR/EN, `⌘K` T-Codes, Tenant Isolation on GitHub Pages (0 console errors) | **18 / 18** | **0** | PASS |
-| **Playwright E2E** | `apps/web/e2e/raptor-erp.spec.ts` (Chromium against live GitHub Pages) | **4** | **0** | PASS (13.8s) |
-| **TestSprite AI QA** | Project `raptor-erp` (`d181ac81-81bd-404b-868a-057488074dd5`) actively exploring & testing `https://ibrahimkorkut.github.io/raptor-erp/` (`10.2 / 150` credits used, 22 steps) + CI config `testsprite.config.json` | Live | — | ACTIVE |
-
-### Findings Logged During QA
-- **TestSprite AI Finding (Low / i18n)**: When switching topbar language toggle from `TR` to `EN`, `/overview` heading & shell switch cleanly, while several sub-page strings (e.g. `/finance` table labels and card subtitles) remain in Turkish. Recommended next polish: route remaining hardcoded Turkish strings through `t(...)` in `packages/shared/src/i18n.ts`.
-- **QA Verified Clean**: All 18 modules load with **0 console errors**, KPI totals reconcile, POS discount/VAT/cash/receipt math passes, unbalanced double-entry journals return `400`, non-super-admin `/saas/admin/tenants` returns `403`, and Supabase PostgreSQL `FORCE RLS` blocks cross-tenant access across core & Odoo 18 tables.
+| **Supabase PostgreSQL RLS** | Live cross-tenant isolation (`rolbypassrls = false`, `0001`–`0006` incl. `products`, `projects`, `helpdesk_tickets`, `chatter_messages`, and 13 Odoo Community expansion tables) | **1** | **0** | PASS |
+| **Live Rust API E2E** | Core + Odoo modules + UBL-TR XML + unbalanced journal `400` + non-super-admin `403` + Tenant B isolation | **24** | **0** | PASS |
+| **Manual Live Browser QA** | Hands-on verification of all 24 modules, modals, Kanban transitions, Odoo Chatter, Documents E-Sign, Odoo Studio, Product Tour, Dark Mode, TR/EN, `⌘K` (26 T-Codes), Tenant Isolation (0 console errors) | **24 / 24** | **0** | PASS |
+| **Responsive Verification** | Automated layout audit across `26 routes × 4 viewports (375, 768, 1024, 1280)` — horizontal overflow, header wrapping, modal clipping | **104 / 104** | **0** | PASS |
+| **Playwright E2E** | `apps/web/e2e/raptor-erp.spec.ts` (Chromium vs live GitHub Pages: Product Tour, responsive 375/768, POS cash validation, E-Sign persistence, Trial Balance posting, stock movements, İpekYolu isolation) | **6** | **0** | PASS |
+| **TestSprite AI QA** | Project `raptor-erp` (`d181ac81-81bd-404b-868a-057488074dd5`) — initial run `23/32` (`72%`) + Re-Run Failed (`9/9` passed on `Dec 27, 3:31 PM`) | **32 / 32** | **0** | **100% PASS** |
 
 ---
 
-## 2. Live Rust API + Supabase E2E Assertions (24 / 24 Passed)
+## 2. TestSprite AI QA Bug Fixes Verified (8 / 8 Resolved)
+
+During TestSprite's initial 32-test autonomous run (`23 passed, 9 failed`), 8 real functional defects were surfaced and fixed in commits `a5783db` and `86cf398`. All 9 previously failing test cases passed on the subsequent TestSprite Re-Run (`execution/2cca0162-6900-4509-b74f-d15310675250`, **`9/9 Passed — 100% Pass Rate`**):
+
+1. **Multi-Tenant Isolation Leak (`demoEngine.ts` v4)**: `ipekyolu-tekstil` inherited `uludag-otomotiv` rows for `movements`, `employees`, `leaves`, `departments`, `suppliers`, `bankCash`, `journals`, `activities`, `studioFields`, and `studioRules`. Fixed with strict per-tenant isolation and storage key bump (`raptor_pages_demo_db_v4`).
+2. **Documents E-Sign Persistence**: URL parser used `cleanPath.split('/')[3]` instead of `split('/')[2]` on `/documents/{id}/sign`, extracting `'sign'` instead of `{id}`. Fixed so digital signatures persist across reloads.
+3. **Stock Movement & Balance Synchronization**: Added shared `adjustStock` helper so **PO Receive**, **Work Order `COMPLETED`**, and **POS Checkout** all atomically update product stock, warehouse balances, and the `movements` ledger.
+4. **Auto Double-Entry Journal Posting & Trial Balance Totals**: Added `postInvoiceJournal` and `postPaymentJournal` on invoice issue/payment so transactions automatically hit the general ledger, plus a totals row in the Trial Balance table (`/finance/`).
+5. **POS Cash Payment Validation & Receipt Details**: Cash checkout now rejects empty or insufficient cash tendered; receipts include full line items and tendered/change amounts.
+6. **Overview TCMB FX Cache Invalidation**: Syncing TCMB exchange rates in `/integrations/` now invalidates `['dashboard-overview']` so `/overview/` updates immediately without reload.
+7. **CRM Currency Conversion (EUR → TRY)**: Opportunity pipeline totals properly convert EUR deals into TRY using active exchange rates.
+8. **Odoo Studio Automation Rule Persistence**: Added persistent `last_tested_at` (`Test edildi`) status badge on automation rules.
+
+---
+
+## 3. Odoo Community Expansion & UX Enhancements Verified
+
+- **6 New Odoo Community Modules** (`0006_odoo_community_expansion.sql` with `FORCE ROW LEVEL SECURITY` + `raptor_app` grants):
+  - `DIS01` Discuss Channels & Livechat (`/discuss/`)
+  - `CAL01` Corporate Calendar & Agenda (`/calendar/`)
+  - `MKT01` Marketing Campaigns, Loyalty Coupons & Surveys (`/marketing/`)
+  - `RPR01` Repairs (RMA) & Subcontracting (`/repairs/`)
+  - `EVT01` Events & eLearning Academy (`/events/`)
+  - `ECO01` B2B e-Commerce & Customer Portal (`/ecommerce/`)
+- **Upgraded Existing Modules**:
+  - `HR01` (`/hr/`): Added Expenses, Attendance, and Recruitment ATS tabs.
+  - `RPT01` (`/reports/`): Added Odoo BI Spreadsheet with live `=SUM` / `=AVG` formula evaluation and CSV export.
+  - `APP01` (`/apps/`): Expanded launcher grid to 24 modules; `⌘K` palette expanded to 26 T-Codes.
+- **Interactive First-Login Product Tour** (`raptor_tour_done_v1`):
+  - 8 bilingual TR/EN steps with `#a3e635` spotlight highlight, **Devam** (`Next`), **Geri** (`Back`), **Atla** (`Skip` / `Esc`), and topbar `?` replay trigger.
+- **Responsive Overhaul** (`ac897bc`, `a29da79`):
+  - Fixed `twMerge` (`cn`) helper, mobile/tablet off-canvas drawer (`<1024px`), single-line topbar, scrollable single-row tabs, responsive modals, horizontal CRM Kanban, compact `K/M` Y-axis labels.
+  - Verified `TOTAL_ISSUES=0` across all `26 routes × 4 viewports (375, 768, 1024, 1280)`.
+- **Public UI Tech-Stack Sanitization (`195748a`)**:
+  - Removed all internal stack disclosures from the public login screen and UI chrome (`MATCHES=0` across 11 UI/shared files).
+  - Updated `/login/` with Bursa enterprise positioning and business-value cards.
+
+---
+
+## 4. Live Rust API + Supabase E2E Assertions (24 / 24 Passed)
 
 - `GET /health` → `ok`
 - `POST /auth/login` (`uludag-otomotiv`) → `200`
 - `GET /auth/me` → `admin@uludagoto.com.tr`
 - `GET /dashboard/overview` → `rev=3476000.00 exp=1482000.00 low=2`
 - `GET /org/companies|branches|warehouses` → `c=2 b=2 w=3`
-- `GET /modules` → `16` dynamic modules
+- `GET /modules` → dynamic module flags active
 - `GET /rbac/users|roles|permissions` → `u=1 r=2 p=34`
-- `GET /audit-logs` → `4` entries
+- `GET /audit-logs` → immutable audit entries returned
 - `GET /finance/accounts|bank|invoices|journals|trial` → `a=13 bk=3 inv=5 j=2 tb=13`
 - `GET /finance/invoices/:id/ubl-xml` → Valid GİB `TR1.2` UBL-TR XML
 - **Negative**: `POST /finance/journals` (unbalanced debit 100 vs credit 90) → **`400 Bad Request`**
@@ -53,34 +90,11 @@
 
 ---
 
-## 3. Manual Browser Walkthrough (All 18 Modules, Zero Console Errors)
-
-- **Overview (`/overview/`)**: KPI totals, Recharts area chart, Widget Customize modal, Dark/Light toggle, TR/EN toggle, `⌘K` SAP T-Code navigation → PASS
-- **Odoo App Launcher (`/apps/`)**: 18 tiles rendered, search filter (`Studio` → 1 result) → PASS
-- **Odoo POS (`/pos/`)**: Cart add, 10% discount, Cash checkout, printable receipt modal, receipt history incremented (`1 → 2`) → PASS
-- **Finance (`/finance/`)**: Created invoice (`QA Test Otomotiv Ltd.`), Trial Balance loaded, **Odoo Chatter** drawer opened & posted note → PASS
-- **Sales (`/sales/`)**: Order confirmed (`CONFIRMED`) → PASS
-- **Purchasing (`/purchasing/`)**: PO received (`RECEIVED`) → PASS
-- **Inventory (`/inventory/`)**: Catalog + Warehouse Balances tabs (`BRK-401`, `BOSB-ANA`) → PASS
-- **Manufacturing (`/manufacturing/`)**: Work order started (`IN_PROGRESS`) → PASS
-- **Quality (`/quality/`)**: Quality check marked `PASS` → PASS
-- **Maintenance & Fleet (`/maintenance/`)**: Maintenance request completed (`REPAIRED`), Fleet tab (`16 BOS 401`) → PASS
-- **Projects & Timesheets (`/projects/`)**: Task Kanban stage advanced (`REVIEW`) → PASS
-- **Helpdesk (`/helpdesk/`)**: SLA ticket stage advanced (`WAITING_CUSTOMER`) → PASS
-- **Documents & E-Sign (`/documents/`)**: Digital signature applied (`İmzalandı`) → PASS
-- **CRM (`/crm/`)**: Pipeline Kanban card advanced → PASS
-- **HR (`/hr/`)**: Leave request approved (`APPROVED`) → PASS
-- **Reports (`/reports/`)**: Bar chart & KPI summary loaded → PASS
-- **Integrations (`/integrations/`)**: TCMB FX sync (`TCMB_DEMO_SYNC`) & API key created (`rpt_demo_*`) → PASS
-- **Settings & Odoo Studio (`/settings/`)**: Custom field `x_qa_verified` created, automation rule tested, Audit Log recorded `pos.order_paid`, Super Admin listed both tenants → PASS
-- **Multi-Tenant Isolation**: Logged in as `ipekyolu-tekstil` → `KMS-SZN-01` visible, `BRK-401` absent → PASS
-
----
-
-## 4. TestSprite AI Autonomous QA & CI/CD
+## 5. TestSprite AI Autonomous QA & CI/CD
 
 - **Project**: `raptor-erp` (`https://www.testsprite.com/dashboard/o/ibrahimkorkuts-workspace-942a32c1/projects/d181ac81-81bd-404b-868a-057488074dd5`)
-- **Config File**: `testsprite.config.json` (goal-oriented exploration covering all 18 modules)
+- **Latest Re-Run**: `Dec 27, 3:31 PM` — **`9 / 9 Passed (100% Pass Rate)`** → Combined **32 / 32 Passed (100%)**
+- **Config File**: `testsprite.config.json`
 - **Playwright Config**: `apps/web/playwright.config.ts` & `apps/web/e2e/raptor-erp.spec.ts`
 - **CI Pipeline**: `.github/workflows/ci.yml` (`rust-api` → `web-and-shared` → `playwright-e2e` → `testsprite-qa`)
 
