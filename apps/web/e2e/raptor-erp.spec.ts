@@ -94,7 +94,7 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
       ['/integrations', 'USD / TRY'],
     ] as const) {
       await page.locator(`aside a[href*="${href}"]`).click();
-      await expect(page.getByText(expected)).toBeVisible();
+      await expect(page.getByText(expected).first()).toBeVisible();
     }
 
     // Settings -> Odoo Studio
@@ -221,7 +221,7 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
       ['/ecommerce', 'Bayi Sepeti'],
     ] as const) {
       await page.locator(`aside a[href*="${href}"]`).click();
-      await expect(page.getByText(expected)).toBeVisible();
+      await expect(page.getByText(expected).first()).toBeVisible();
     }
     await expect(page.getByPlaceholder('BOSB10')).toHaveValue('BOSB10');
 
