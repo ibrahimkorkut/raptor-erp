@@ -26,7 +26,7 @@ test.describe('RAPTOR ERP — Full 18-Module E2E Verification', () => {
     await page.locator('button[title="Toggle language (TR/EN)"]').click();
 
     // ⌘K Command Palette -> POS01
-    await page.getByRole('button', { name: /⌘K/i }).click();
+    await page.getByRole('button', { name: /Search T-Code/i }).click();
     await page.getByText('RAPTOR T-Code Navigation').waitFor();
     await page.getByRole('button', { name: /POS01/i }).click();
     await page.waitForURL('**/pos/**');
