@@ -30,6 +30,7 @@ export const RAPTOR_TCODES: TCodeEntry[] = [
   { code: 'PO01', route: '/purchasing', labelTr: 'Satınalma Talepleri & Siparişler', labelEn: 'Purchase Requests & Orders', module: 'purchasing', keywords: ['satinalma', 'tedarik', 'po', 'purchasing'] },
   { code: 'MM01', route: '/inventory', labelTr: 'Ürün Kataloğu & Barkod (WMS)', labelEn: 'Product Catalog & Barcodes', module: 'inventory', keywords: ['urun', 'stok', 'barkod', 'product', 'sku', 'material'] },
   { code: 'PP01', route: '/manufacturing', labelTr: 'Üretim Emirleri & MRP/BOM (OSB)', labelEn: 'Work Orders & MRP/BOM (OSB)', module: 'manufacturing', keywords: ['uretim', 'bom', 'mrp', 'kalip', 'osb', 'manufacturing'] },
+  { code: 'MES01', route: '/industrial', labelTr: 'Endüstriyel Zekâ (MES, OEE, Planlama & İzlenebilirlik)', labelEn: 'Industrial Intelligence (MES/OEE/Traceability)', module: 'industrial', keywords: ['mes', 'oee', 'gantt', 'sensor', 'qr', 'lot', 'traceability', 'predictive'] },
   { code: 'CRM01', route: '/crm', labelTr: 'CRM Satış Fırsatları (Kanban)', labelEn: 'CRM Opportunity Pipeline', module: 'crm', keywords: ['crm', 'lead', 'firsat', 'pipeline', 'kanban'] },
   { code: 'HR01', route: '/hr', labelTr: 'İnsan Kaynakları & Vardiya', labelEn: 'Human Resources & Shifts', module: 'hr', keywords: ['ik', 'personel', 'izin', 'bordro', 'hr', 'employee', 'leave'] },
   { code: 'RPT01', route: '/reports', labelTr: 'Raporlar & Excel/PDF Dışa Aktarım', labelEn: 'Reports & CSV/PDF Export', module: 'reports', keywords: ['rapor', 'excel', 'csv', 'pdf', 'analytics', 'report'] },

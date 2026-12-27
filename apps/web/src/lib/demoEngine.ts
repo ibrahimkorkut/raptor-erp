@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { AuthUser } from '@raptor/shared';
 
-const STORAGE_KEY = 'raptor_pages_demo_db_v7';
+const STORAGE_KEY = 'raptor_pages_demo_db_v8';
 
 interface TenantBundle {
   user: AuthUser;
@@ -1596,6 +1596,57 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
     const code = cleanPath.split('/')[2];
     if (!anyT.installedPacks.includes(code)) anyT.installedPacks.push(code);
     saveDb(db); return { ok: true, pack_code: code } as T;
+  }
+
+  // Phase 5: Industrial Intelligence (MES, OEE, Predictive, Planning, Traceability)
+  if (cleanPath === '/industrial/work-centers' && method === 'GET') {
+    return (db.activeTenantSlug === 'uludag-otomotiv' ? [
+      { id: 'wc-1', code: 'BOSB-PRES-01', name: '800T Hidrolik Pres Hattı', status: 'RUNNING', current_operator: 'Murat Yılmaz', target_qty: '450', produced_qty: '412', scrap_qty: '8' },
+      { id: 'wc-2', code: 'BOSB-CNC-02', name: '5-Eksen CNC İşleme', status: 'RUNNING', current_operator: 'Kemal Aydın', target_qty: '340', produced_qty: '318', scrap_qty: '4' },
+      { id: 'wc-3', code: 'BOSB-KAYNAK-03', name: 'Robotik Kaynak Hücresi', status: 'IDLE', current_operator: 'Hasan Demir', target_qty: '380', produced_qty: '295', scrap_qty: '11' },
+    ] : []) as T;
+  }
+  if (cleanPath === '/industrial/oee' && method === 'GET') {
+    return {
+      factory: { availability_pct: 94.7, performance_pct: 89.2, quality_pct: 97.8, oee_pct: 82.6 },
+      machines: [
+        { code: 'BOSB-PRES-01', name: '800T Pres', downtime_min: 24, metrics: { availability_pct: 95.0, performance_pct: 92.1, quality_pct: 98.1, oee_pct: 85.8 } },
+        { code: 'BOSB-CNC-02', name: '5-Eksen CNC', downtime_min: 18, metrics: { availability_pct: 96.3, performance_pct: 92.9, quality_pct: 98.8, oee_pct: 88.4 } },
+        { code: 'BOSB-KAYNAK-03', name: 'Robotik Kaynak', downtime_min: 35, metrics: { availability_pct: 92.7, performance_pct: 82.6, quality_pct: 96.4, oee_pct: 73.8 } },
+      ],
+    } as T;
+  }
+  if (cleanPath === '/industrial/predictive' && method === 'GET') {
+    if (!anyT.indSensors) anyT.indSensors = [
+      { id: 'sn-1', equipment_name: 'BOSB-PRES-01', metric_name: 'vibration_mm_s', metric_value: '6.40', threshold_high: '8.00', risk_score: 68 },
+      { id: 'sn-2', equipment_name: 'BOSB-CNC-02', metric_name: 'spindle_temp_c', metric_value: '58.20', threshold_high: '75.00', risk_score: 42 },
+    ];
+    return { total_cost: '19200', schedules: [], sensors: anyT.indSensors } as T;
+  }
+  if (cleanPath === '/industrial/sensors' && method === 'POST') {
+    const val = Number(body.metric_value || 0); const th = Number(body.threshold_high || 1);
+    const ratio = val / th; const risk = ratio >= 1.2 ? 98 : ratio >= 1 ? Math.min(98, 80 + Math.round(((ratio - 1) / 0.2) * 18)) : Math.round(ratio * 80);
+    const sn = { id: uid('sn'), equipment_name: body.equipment_name, metric_name: body.metric_name, metric_value: String(val), threshold_high: String(th), risk_score: risk };
+    anyT.indSensors = [sn, ...(anyT.indSensors || [])]; saveDb(db); return sn as T;
+  }
+  if (cleanPath === '/industrial/planning' && method === 'GET') {
+    const schedules = [
+      { id: 'ps-1', work_center_code: 'BOSB-PRES-01', work_order_no: 'WO-2026-401', product_name: 'Şasi Braketi', planned_qty: '450', load_pct: 96, status: 'IN_PROGRESS' },
+      { id: 'ps-2', work_center_code: 'BOSB-CNC-02', work_order_no: 'WO-2026-402', product_name: 'Motor Gövdesi', planned_qty: '340', load_pct: 78, status: 'SCHEDULED' },
+      { id: 'ps-3', work_center_code: 'BOSB-KAYNAK-03', work_order_no: 'WO-2026-403', product_name: 'Salıncak Kolu', planned_qty: '290', load_pct: 65, status: 'SCHEDULED' },
+    ];
+    return { schedules, bottleneck_count: 1, bottlenecks: [schedules[0]] } as T;
+  }
+  if (cleanPath.startsWith('/industrial/traceability/graph/') && method === 'GET') {
+    return {
+      upstream: [{ id: 't1', lot_code: 'RAW-ST37-2026A', lot_type: 'RAW_MATERIAL', entity_name: 'ST37 Sac Rulo', supplier_name: 'Karabük Yassı Çelik', qc_status: 'PASS' }],
+      root: { id: 't2', lot_code: 'LOT-WO-401', lot_type: 'PRODUCTION_BATCH', entity_name: 'Şasi Ön Bağlantı Braketi', work_center: 'BOSB-PRES-01', operator_name: 'Murat Yılmaz', qc_status: 'PASS', qr_payload: 'RAPTOR://LOT/LOT-WO-401' },
+      downstream: [
+        { id: 't3', lot_code: 'WH-BOSB-ANA-401', lot_type: 'WAREHOUSE_STOCK', entity_name: 'BOSB Ana Raf A-12', warehouse_code: 'BOSB-ANA', qc_status: 'PASS' },
+        { id: 't4', lot_code: 'SHP-MARMARA-901', lot_type: 'SHIPMENT', entity_name: 'Marmara OEM Sevkiyat', customer_name: 'Marmara OEM', qc_status: 'PASS' },
+      ],
+      qr_payload: 'RAPTOR://LOT/LOT-WO-401',
+    } as T;
   }
 
   return [] as unknown as T;

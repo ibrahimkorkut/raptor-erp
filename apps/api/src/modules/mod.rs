@@ -16,6 +16,7 @@ pub mod finance;
 pub mod health;
 pub mod helpdesk;
 pub mod hr;
+pub mod industrial;
 pub mod industry_packs;
 pub mod integrations;
 pub mod inventory;

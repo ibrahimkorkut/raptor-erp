@@ -44,6 +44,7 @@ import {
   CheckSquare,
   Sparkles,
   Wand2,
+  Activity,
 } from 'lucide-react';
 import { RaptorPixelHead } from '@/components/brand/RaptorPixelHead';
 import { CommandPalette } from './CommandPalette';
@@ -74,6 +75,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'purchasing', href: '/purchasing', labelKey: 'nav.purchasing', icon: ShoppingCart, tcode: 'PO01' },
   { key: 'inventory', href: '/inventory', labelKey: 'nav.inventory', icon: Boxes, tcode: 'MM01' },
   { key: 'manufacturing', href: '/manufacturing', labelKey: 'nav.manufacturing', icon: Factory, tcode: 'PP01', moduleFlag: 'manufacturing' },
+  { key: 'industrial', href: '/industrial', labelKey: 'nav.industrial', icon: Activity, tcode: 'MES01', moduleFlag: 'manufacturing' },
   { key: 'quality', href: '/quality', labelKey: 'nav.quality', icon: ShieldCheck, tcode: 'QLT01', moduleFlag: 'quality' },
   { key: 'maintenance', href: '/maintenance', labelKey: 'nav.maintenance', icon: Wrench, tcode: 'MNT01', moduleFlag: 'maintenance' },
   { key: 'projects', href: '/projects', labelKey: 'nav.projects', icon: FolderKanban, tcode: 'PRJ01', moduleFlag: 'projects' },

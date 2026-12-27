@@ -30,6 +30,7 @@ import {
   ShoppingBag,
   CheckSquare,
   GitBranch,
+  Activity,
 } from 'lucide-react';
 import { useRaptor } from '@/lib/store';
 import { Input, PageHeader } from '@/components/ui/primitives';
@@ -45,6 +46,7 @@ const APPS = [
   { key: 'inventory', href: '/inventory', nameTr: 'Stok & Depo', descTr: 'WMS, barkod, transfer', icon: Boxes, color: 'from-amber-600 to-orange-800' },
   { key: 'purchasing', href: '/purchasing', nameTr: 'Satınalma', descTr: 'Tedarikçi & mal kabul', icon: ShoppingCart, color: 'from-teal-600 to-cyan-800' },
   { key: 'manufacturing', href: '/manufacturing', nameTr: 'Üretim (MRP)', descTr: 'BOM, iş emri & lot', icon: Factory, color: 'from-slate-700 to-[#111612]' },
+  { key: 'industrial', href: '/industrial', nameTr: 'MES, OEE & QR İz', descTr: 'Canlı hat, Gantt & soyağacı', icon: Activity, color: 'from-emerald-700 to-[#0f1710]' },
   { key: 'quality', href: '/quality', nameTr: 'Kalite (IATF)', descTr: 'CMM kontrol & NCR', icon: ShieldCheck, color: 'from-emerald-500 to-green-800' },
   { key: 'maintenance', href: '/maintenance', nameTr: 'Bakım & Filo', descTr: 'OSB makine & araçlar', icon: Wrench, color: 'from-orange-600 to-red-800' },
   { key: 'projects', href: '/projects', nameTr: 'Projeler', descTr: 'Görev Kanban & efor', icon: FolderKanban, color: 'from-indigo-600 to-slate-900' },

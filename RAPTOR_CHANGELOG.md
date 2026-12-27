@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file following [Keep 
 
 ## [Unreleased] — v2.0.0-alpha
 
+### Phase 5 — Industrial Intelligence (MES, OEE, Predictive, Planning & Traceability) (Completed)
+- **Migration `0010_mes_oee_predictive_planning_traceability.sql`** (applied live to Supabase): 9 new `FORCE RLS` tables (`mes_work_centers`, `mes_production_events`, `mes_downtime_logs`, `maintenance_schedules`, `maintenance_cost_logs`, `iot_sensor_readings`, `production_schedules`, `traceability_lots`, `traceability_edges`), 8 industrial permissions, indexes, and Bursa OSB demo seeds.
+- **`modules/industrial.rs` (`/industrial`, `MES01`)**: Live MES work centers & downtime logs, deterministic OEE engine (`A × P × Q`), Predictive Maintenance sensor ingestion (auto-alerts on `risk_score >= 80`), Gantt capacity & bottleneck detection (`load_pct >= 90`), and cycle-safe bidirectional recursive-CTE lot traceability with QR payloads.
+- **Verification**: `17/17` Rust unit tests total + live Supabase `phase5_mes_oee_predictive_planning_traceability_rls_e2e`.
+
 ### Phase 4 — RAPTOR Studio 2.0, RAPTOR Connect, Document Versioning & Industry Packs (Completed)
 - **Migration `0009_studio_connect_storage_packs.sql`** (applied live to Supabase): 8 new `FORCE RLS` tables (`studio_models`, `studio_records`, `studio_pages`, `connect_integrations`, `connect_webhooks`, `connect_delivery_logs`, `document_versions`, `tenant_industry_packs`), 4 RBAC permissions (`connect.*`, `packs.*`), indexes, and Bursa OSB demo seeds.
 - **`RAPTOR Studio 2.0` (`studio.rs`, `/studio`, `STD02`)**: Custom data models, relations, JSONB records with Audit 2.0 diffs, conditional rules, and custom pages.
