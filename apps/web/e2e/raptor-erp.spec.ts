@@ -127,7 +127,7 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
     await page.getByRole('button', { name: /Fatura Kes/i }).click();
     await page.getByRole('button', { name: /Mizan Raporu/i }).click();
     await expect(page.getByText(/Toplam \(Mizan Dengesi\)/i)).toBeVisible();
-    await expect(page.getByText(/1\.741\.200|1,741,200/)).toBeVisible();
+    await expect(page.getByText(/1\.741\.200|1,741,200/).first()).toBeVisible();
 
     // Purchasing PO receive posts to stock movements
     await page.locator('aside a[href*="/purchasing"]').click();
