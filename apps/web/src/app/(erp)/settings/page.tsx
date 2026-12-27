@@ -2,14 +2,16 @@
 
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, Blocks, Building2, ScrollText, CreditCard, Globe2, Wand2, Play, Trash2 } from 'lucide-react';
-import { apiFetch } from '@/lib/api';
+import { ShieldCheck, Blocks, Building2, ScrollText, CreditCard, Globe2, Wand2, Play, Trash2, Download, Laptop, AlertTriangle } from 'lucide-react';
+import { apiFetch, downloadProtectedFile } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useRaptor } from '@/lib/store';
 import { Badge, Button, Card, Input, PageHeader, Select, Tabs, statusTone } from '@/components/ui/primitives';
 
 interface ModuleFlag { module_key: string; enabled: boolean }
-interface AuditRow { id: string; actor_email: string | null; action: string; entity_type: string; created_at: string }
+interface AuditRow { id: string; actor_email: string | null; action: string; entity_type: string; before_values?: Record<string, unknown> | null; after_values?: Record<string, unknown> | null; ip_address?: string | null; created_at: string }
+interface SessionRow { id: string; device_label: string | null; ip_address: string | null; last_seen_at: string; revoked_at: string | null; created_at: string }
+interface LoginHistoryRow { id: string; email: string; success: boolean; failure_reason: string | null; ip_address: string | null; suspicious: boolean; created_at: string }
 interface Company { id: string; code: string; legal_name: string; tax_number: string | null; osb_zone: string | null; currency: string }
 interface UserRow { id: string; email: string; full_name: string; is_active: boolean; totp_enabled: boolean }
 interface SubStatus { plan_code: string; status: string; max_users: number; max_companies: number; max_warehouses: number; used_users: number; used_companies: number; used_warehouses: number }
@@ -78,7 +80,18 @@ export default function SettingsPage() {
   const { data: mods = [] } = useQuery({ queryKey: ['set-mods'], queryFn: () => apiFetch<ModuleFlag[]>('/modules') });
   const { data: companies = [] } = useQuery({ queryKey: ['org-companies'], queryFn: () => apiFetch<Company[]>('/org/companies') });
   const { data: users = [] } = useQuery({ queryKey: ['rbac-users'], queryFn: () => apiFetch<UserRow[]>('/rbac/users') });
-  const { data: audits = [] } = useQuery({ queryKey: ['set-audits'], queryFn: () => apiFetch<AuditRow[]>('/audit-logs?limit=40') });
+  const [auditFilter, setAuditFilter] = useState('');
+  const { data: audits = [] } = useQuery({ queryKey: ['set-audits', auditFilter], queryFn: () => apiFetch<AuditRow[]>(`/audit-logs?limit=60${auditFilter ? `&action=${encodeURIComponent(auditFilter)}` : ''}`) });
+  const { data: sessions = [] } = useQuery({ queryKey: ['auth-sessions'], queryFn: () => apiFetch<SessionRow[]>('/auth/sessions') });
+  const { data: loginHistory = [] } = useQuery({ queryKey: ['auth-login-history'], queryFn: () => apiFetch<LoginHistoryRow[]>('/auth/login-history') });
+  const revokeSess = useMutation({
+    mutationFn: (id: string) => apiFetch(`/auth/sessions/${id}`, { method: 'DELETE' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['auth-sessions'] }); showToast('Oturum sonlandırıldı.'); },
+  });
+  const revokeAllSess = useMutation({
+    mutationFn: () => apiFetch('/auth/sessions/revoke-all', { method: 'POST' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['auth-sessions'] }); showToast('Tüm aktif oturumlar sonlandırıldı.'); },
+  });
   const { data: sub } = useQuery({ queryKey: ['saas-sub'], queryFn: () => apiFetch<SubStatus>('/saas/subscription') });
   const { data: adminTenants = [] } = useQuery({
     queryKey: ['admin-tenants'],
@@ -263,17 +276,31 @@ export default function SettingsPage() {
 
       {tab === 'audit' && (
         <Card className="overflow-hidden">
-          <div className="p-4 border-b border-slate-100 dark:border-[#1f2b22] flex items-center gap-2 text-sm font-bold">
-            <ScrollText className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635] shrink-0" /> Değişmez Denetim Kayıtları
+          <div className="p-4 border-b border-slate-100 dark:border-[#1f2b22] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <ScrollText className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635] shrink-0" /> Değişmez Denetim Kayıtları (Audit 2.0)
+            </div>
+            <div className="flex gap-2">
+              <Input
+                value={auditFilter}
+                onChange={(e) => setAuditFilter(e.target.value)}
+                placeholder="Aksiyon filtrele..."
+                className="w-44"
+              />
+              <Button variant="secondary" size="sm" onClick={() => downloadProtectedFile('/audit-logs/export', 'raptor-audit-logs.csv').then(() => showToast('Audit CSV indirildi.'))}>
+                <Download className="w-3.5 h-3.5" /> CSV
+              </Button>
+            </div>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[580px] text-xs">
+            <table className="w-full min-w-[720px] text-xs">
               <thead>
                 <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
                   <th className="p-3.5">Tarih</th>
                   <th className="p-3.5">Kullanıcı</th>
                   <th className="p-3.5">Aksiyon</th>
                   <th className="p-3.5">Kaynak</th>
+                  <th className="p-3.5">Değişiklik (Önce / Sonra)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#1a241d]">
@@ -283,6 +310,11 @@ export default function SettingsPage() {
                     <td className="p-3.5">{a.actor_email || 'system'}</td>
                     <td className="p-3.5 font-mono font-bold text-[#1b4327] dark:text-[#a3e635]">{a.action}</td>
                     <td className="p-3.5">{a.entity_type}</td>
+                    <td className="p-3.5 font-mono text-[10px] text-slate-500 max-w-xs truncate">
+                      {a.before_values || a.after_values
+                        ? `${a.before_values ? JSON.stringify(a.before_values) : '∅'} → ${a.after_values ? JSON.stringify(a.after_values) : '∅'}`
+                        : '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -312,18 +344,73 @@ export default function SettingsPage() {
       )}
 
       {tab === 'security' && (
-        <Card className="p-5 space-y-3 max-w-xl">
-          <h2 className="text-sm font-bold">Gelişmiş Oturum Güvenliği &amp; 2FA (TOTP)</h2>
-          <p className="text-xs text-slate-500">
-            Tüm oturumlar uçtan uca şifreleme, dinamik oturum doğrulama ve şirket bazlı tam veri izolasyonu ile korunur.
-          </p>
-          <Button onClick={() => init2fa.mutate()}>2FA Gizli Anahtarı Oluştur</Button>
-          {totpSecret && (
-            <div className="p-3 rounded-xl bg-[#111612] text-[#a3e635] font-mono text-xs">
-              Authenticator Key (Base32): {totpSecret}
+        <div className="space-y-4">
+          <Card className="p-5 space-y-3 max-w-xl">
+            <h2 className="text-sm font-bold">Gelişmiş Oturum Güvenliği &amp; 2FA (TOTP)</h2>
+            <p className="text-xs text-slate-500">
+              Tüm oturumlar uçtan uca şifreleme, zorunlu TOTP 2FA doğrulaması ve şirket bazlı tam veri izolasyonu ile korunur.
+            </p>
+            <Button onClick={() => init2fa.mutate()}>2FA Gizli Anahtarı Oluştur</Button>
+            {totpSecret && (
+              <div className="p-3 rounded-xl bg-[#111612] text-[#a3e635] font-mono text-xs">
+                Authenticator Key (Base32): {totpSecret}
+              </div>
+            )}
+          </Card>
+
+          <Card className="overflow-hidden">
+            <div className="p-4 border-b border-slate-100 dark:border-[#1f2b22] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold"><Laptop className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635]" /> Aktif Oturumlar &amp; Cihazlar</div>
+              <Button size="sm" variant="secondary" onClick={() => revokeAllSess.mutate()}>Tümünü Sonlandır</Button>
             </div>
-          )}
-        </Card>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-xs">
+                <thead className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
+                  <tr><th className="p-3">Cihaz</th><th className="p-3">IP</th><th className="p-3">Başlangıç</th><th className="p-3">Durum</th><th className="p-3 text-right">İşlem</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-[#1a241d]">
+                  {sessions.map((s) => (
+                    <tr key={s.id}>
+                      <td className="p-3 font-medium">{s.device_label || 'Web/API'}</td>
+                      <td className="p-3 font-mono text-slate-500">{s.ip_address || '—'}</td>
+                      <td className="p-3 text-slate-500">{formatDate(s.created_at, locale)}</td>
+                      <td className="p-3"><Badge tone={s.revoked_at ? 'neutral' : 'green'}>{s.revoked_at ? 'REVOKED' : 'ACTIVE'}</Badge></td>
+                      <td className="p-3 text-right">
+                        {!s.revoked_at && <Button size="sm" variant="secondary" onClick={() => revokeSess.mutate(s.id)}>Sonlandır</Button>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <Card className="overflow-hidden">
+            <div className="p-4 border-b border-slate-100 dark:border-[#1f2b22] flex items-center gap-2 text-sm font-bold">
+              <AlertTriangle className="w-4 h-4 text-amber-500" /> Giriş Geçmişi &amp; Şüpheli Aktivite İzleme
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[580px] text-xs">
+                <thead className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
+                  <tr><th className="p-3">Tarih</th><th className="p-3">E-Posta</th><th className="p-3">IP</th><th className="p-3">Sonuç</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-[#1a241d]">
+                  {loginHistory.map((h) => (
+                    <tr key={h.id}>
+                      <td className="p-3 text-slate-500 whitespace-nowrap">{formatDate(h.created_at, locale)}</td>
+                      <td className="p-3 font-mono">{h.email}</td>
+                      <td className="p-3 font-mono text-slate-500">{h.ip_address || '—'}</td>
+                      <td className="p-3 flex gap-1.5">
+                        <Badge tone={h.success ? 'green' : 'red'}>{h.success ? 'SUCCESS' : h.failure_reason || 'FAILED'}</Badge>
+                        {h.suspicious && <Badge tone="amber">SUSPICIOUS</Badge>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
       )}
 
       {tab === 'admin' && user?.is_super_admin && (

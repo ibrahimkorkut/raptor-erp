@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     error::{ApiError, ApiResult},
     infrastructure::db::begin_tenant_tx,
-    middleware::auth::AuthContext,
+    middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
 
@@ -69,6 +69,7 @@ pub struct CreateSubcontractReq {
 }
 
 pub async fn list_repairs(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<RepairOrderDto>>> {
+    require_permission(&auth, "repairs.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, RepairOrderDto>(
         "SELECT id, rma_no, customer_name, product_name, issue_desc, warranty, parts_cost, labor_cost, status FROM repair_orders ORDER BY created_at DESC",
@@ -84,6 +85,7 @@ pub async fn create_repair(
     auth: AuthContext,
     Json(req): Json<CreateRepairReq>,
 ) -> ApiResult<Json<RepairOrderDto>> {
+    require_permission(&auth, "repairs.write")?;
     let rma_no = format!("RMA-{}", &Uuid::new_v4().to_string()[..6].to_uppercase());
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, RepairOrderDto>(
@@ -113,6 +115,7 @@ pub async fn update_repair_status(
     Path(id): Path<Uuid>,
     Json(req): Json<RepairStatusReq>,
 ) -> ApiResult<Json<RepairOrderDto>> {
+    require_permission(&auth, "repairs.write")?;
     let status = req.status.to_uppercase();
     if !matches!(status.as_str(), "DRAFT" | "CONFIRMED" | "UNDER_REPAIR" | "REPAIRED") {
         return Err(ApiError::BadRequest("Invalid repair status".into()));
@@ -134,6 +137,7 @@ pub async fn update_repair_status(
 }
 
 pub async fn list_subcontracting(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<SubcontractDto>>> {
+    require_permission(&auth, "repairs.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, SubcontractDto>(
         "SELECT id, order_no, subcontractor_name, product_name, process_type, qty_sent, qty_received, unit_fee, status, due_date FROM subcontract_orders ORDER BY created_at DESC",
@@ -149,6 +153,7 @@ pub async fn create_subcontract(
     auth: AuthContext,
     Json(req): Json<CreateSubcontractReq>,
 ) -> ApiResult<Json<SubcontractDto>> {
+    require_permission(&auth, "repairs.write")?;
     let order_no = format!("FSN-{}", &Uuid::new_v4().to_string()[..6].to_uppercase());
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, SubcontractDto>(
@@ -177,6 +182,7 @@ pub async fn receive_subcontract(
     auth: AuthContext,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<SubcontractDto>> {
+    require_permission(&auth, "repairs.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, SubcontractDto>(
         r#"

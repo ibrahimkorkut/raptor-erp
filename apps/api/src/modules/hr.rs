@@ -302,6 +302,7 @@ pub struct StageReq {
 }
 
 pub async fn list_expenses(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<ExpenseDto>>> {
+    require_permission(&auth, "hr.expenses.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, ExpenseDto>(
         "SELECT id, employee_name, category, description, amount, currency, expense_date, status FROM hr_expenses ORDER BY created_at DESC",
@@ -317,6 +318,7 @@ pub async fn create_expense(
     auth: AuthContext,
     Json(req): Json<CreateExpenseReq>,
 ) -> ApiResult<Json<ExpenseDto>> {
+    require_permission(&auth, "hr.expenses.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, ExpenseDto>(
         r#"
@@ -344,6 +346,7 @@ pub async fn decide_expense(
     Path(id): Path<Uuid>,
     Json(req): Json<LeaveDecisionReq>,
 ) -> ApiResult<Json<ExpenseDto>> {
+    require_permission(&auth, "hr.expenses.approve")?;
     let status = req.status.to_uppercase();
     if status != "APPROVED" && status != "REJECTED" {
         return Err(ApiError::BadRequest("Decision must be APPROVED or REJECTED".into()));
@@ -365,6 +368,7 @@ pub async fn decide_expense(
 }
 
 pub async fn list_attendance(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<AttendanceDto>>> {
+    require_permission(&auth, "hr.attendance.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, AttendanceDto>(
         "SELECT id, employee_name, check_in, check_out, worked_hours, location FROM hr_attendances ORDER BY check_in DESC LIMIT 100",
@@ -380,6 +384,7 @@ pub async fn check_in(
     auth: AuthContext,
     Json(req): Json<CheckInReq>,
 ) -> ApiResult<Json<AttendanceDto>> {
+    require_permission(&auth, "hr.attendance.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, AttendanceDto>(
         r#"
@@ -402,6 +407,7 @@ pub async fn check_out(
     auth: AuthContext,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<AttendanceDto>> {
+    require_permission(&auth, "hr.attendance.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, AttendanceDto>(
         r#"
@@ -421,6 +427,7 @@ pub async fn check_out(
 }
 
 pub async fn list_applicants(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<ApplicantDto>>> {
+    require_permission(&auth, "hr.recruitment.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, ApplicantDto>(
         "SELECT id, full_name, job_title, email, source, expected_salary, stage FROM hr_applicants ORDER BY created_at DESC",
@@ -436,6 +443,7 @@ pub async fn create_applicant(
     auth: AuthContext,
     Json(req): Json<CreateApplicantReq>,
 ) -> ApiResult<Json<ApplicantDto>> {
+    require_permission(&auth, "hr.recruitment.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, ApplicantDto>(
         r#"
@@ -462,6 +470,7 @@ pub async fn update_applicant_stage(
     Path(id): Path<Uuid>,
     Json(req): Json<StageReq>,
 ) -> ApiResult<Json<ApplicantDto>> {
+    require_permission(&auth, "hr.recruitment.write")?;
     let stage = req.stage.to_uppercase();
     if !matches!(stage.as_str(), "NEW" | "INTERVIEW" | "OFFER" | "HIRED") {
         return Err(ApiError::BadRequest("Invalid applicant stage".into()));

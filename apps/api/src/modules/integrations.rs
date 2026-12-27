@@ -55,6 +55,7 @@ pub struct CreatedApiKeyResp {
 }
 
 pub async fn list_fx(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<FxRateDto>>> {
+    require_permission(&auth, "integrations.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, FxRateDto>(
         r#"

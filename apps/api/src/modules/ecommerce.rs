@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     error::{ApiError, ApiResult},
     infrastructure::db::begin_tenant_tx,
-    middleware::auth::AuthContext,
+    middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
 
@@ -78,6 +78,7 @@ pub struct PortalDto {
 }
 
 pub async fn get_catalog(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<CatalogItemDto>>> {
+    require_permission(&auth, "ecommerce.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, CatalogItemDto>(
         r#"
@@ -101,6 +102,7 @@ pub async fn checkout(
     auth: AuthContext,
     Json(req): Json<CheckoutReq>,
 ) -> ApiResult<Json<serde_json::Value>> {
+    require_permission(&auth, "ecommerce.write")?;
     if req.items.is_empty() {
         return Err(ApiError::BadRequest("Cart cannot be empty".into()));
     }
@@ -164,6 +166,7 @@ pub async fn checkout(
 }
 
 pub async fn get_portal(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<PortalDto>> {
+    require_permission(&auth, "ecommerce.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let orders = sqlx::query_as::<_, PortalOrderDto>(
         "SELECT id, order_no, status, order_date, grand_total, currency FROM sales_orders ORDER BY created_at DESC LIMIT 10",

@@ -24,6 +24,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState(
     process.env.NEXT_PUBLIC_STATIC_DEMO === 'true' ? 'Raptor2026!' : ''
   );
+  const [totpCode, setTotpCode] = useState('');
+  const [totpRequired, setTotpRequired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -36,7 +38,12 @@ export default function LoginPage() {
         '/auth/login',
         {
           method: 'POST',
-          body: JSON.stringify({ tenant_slug: tenantSlug, email, password }),
+          body: JSON.stringify({
+            tenant_slug: tenantSlug,
+            email,
+            password,
+            ...(totpRequired && totpCode.trim() ? { totp_code: totpCode.trim() } : {}),
+          }),
         },
         false
       );
@@ -44,7 +51,13 @@ export default function LoginPage() {
       showToast(`Hoş geldiniz, ${res.user.full_name}`);
       router.push('/overview');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      const msg = err instanceof Error ? err.message : 'Login failed';
+      if (msg.includes('TOTP_REQUIRED')) {
+        setTotpRequired(true);
+        setError('Hesabınızda 2FA etkin. Lütfen 6 haneli doğrulama kodunu girin.');
+      } else {
+        setError(msg);
+      }
     } finally {
       setBusy(false);
     }
@@ -165,6 +178,20 @@ export default function LoginPage() {
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Şifre</label>
               <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
             </div>
+            {totpRequired && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">2FA Doğrulama Kodu (TOTP)</label>
+                <Input
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value)}
+                  placeholder="123456"
+                  maxLength={6}
+                  inputMode="numeric"
+                  className="font-mono tracking-widest text-center"
+                  required
+                />
+              </div>
+            )}
 
             {error && (
               <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300">

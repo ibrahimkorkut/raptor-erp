@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { AuthUser } from '@raptor/shared';
 
-const STORAGE_KEY = 'raptor_pages_demo_db_v4';
+const STORAGE_KEY = 'raptor_pages_demo_db_v5';
 
 interface TenantBundle {
   user: AuthUser;
@@ -1320,6 +1320,110 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
     return app as T;
   }
 
+  // Phase 2: Approvals, Notifications, Global Search, Sessions & Login History (static demo shim)
+  const anyT = t as Record<string, any>;
+  if (!anyT.approvalChains) {
+    anyT.approvalChains = db.activeTenantSlug === 'uludag-otomotiv' ? [
+      { id: 'chn-po', name: 'Satınalma Yüksek Tutar (2 Kademe)', entity_type: 'PURCHASE_ORDER', min_amount: '50000', currency: 'TRY', is_active: true, steps: [{ level: 1, role: 'MANAGER', label: 'Bölüm Müdürü' }, { level: 2, role: 'FINANCE', label: 'Finans Direktörü' }] },
+      { id: 'chn-exp', name: 'Masraf & Seyahat Onayı', entity_type: 'EXPENSE', min_amount: '0', currency: 'TRY', is_active: true, steps: [{ level: 1, role: 'MANAGER', label: 'Yönetici Onayı' }] },
+    ] : [];
+  }
+  if (!anyT.approvalRequests) {
+    anyT.approvalRequests = db.activeTenantSlug === 'uludag-otomotiv' ? [
+      { id: 'apr-1', entity_type: 'PURCHASE_ORDER', entity_id: 'po-14', entity_ref: 'PO-2026-014', title: 'ST37 Soğuk Haddelenmiş Sac Alımı (BOSB)', amount: '185000', currency: 'TRY', requester_name: 'Emre Kaya', current_level: 1, total_levels: 2, status: 'PENDING', due_at: new Date(Date.now() + 172800000).toISOString(), decided_at: null, created_at: nowIso(), steps: [{ id: 'stp-1', level: 1, approver_role: 'MANAGER', approver_name: null, decision: 'PENDING', comment: null, decided_at: null }] },
+      { id: 'apr-2', entity_type: 'EXPENSE', entity_id: 'exp-09', entity_ref: 'EXP-2026-009', title: 'Münih OEM Müşteri Ziyareti Uçuş & Konaklama', amount: '34800', currency: 'TRY', requester_name: 'Selin Demir', current_level: 1, total_levels: 1, status: 'PENDING', due_at: new Date(Date.now() + 86400000).toISOString(), decided_at: null, created_at: nowIso(), steps: [{ id: 'stp-2', level: 1, approver_role: 'MANAGER', approver_name: null, decision: 'PENDING', comment: null, decided_at: null }] },
+    ] : [];
+  }
+  if (!anyT.notifications) {
+    anyT.notifications = [
+      { id: uid('ntf'), user_id: null, title: 'Onay Bekleyen Talep', body: db.activeTenantSlug === 'uludag-otomotiv' ? 'PO-2026-014 onayınızı bekliyor.' : 'Bekleyen kritik uyarı yok.', severity: 'WARNING', read_at: null, created_at: nowIso() },
+      { id: uid('ntf'), user_id: null, title: 'Kurumsal Güvenlik 2.0', body: 'Audit 2.0 değişmezlik kilidi ve çok kademeli onay merkezi etkin.', severity: 'INFO', read_at: null, created_at: nowIso() },
+    ];
+  }
+  if (!anyT.sessions) {
+    anyT.sessions = [{ id: uid('ses'), device_label: 'Chrome Browser (Demo)', ip_address: '127.0.0.1', user_agent: 'Demo Browser', last_seen_at: nowIso(), revoked_at: null, created_at: nowIso() }];
+  }
+  if (!anyT.loginHistory) {
+    anyT.loginHistory = [{ id: uid('lh'), email: t.user.email, success: true, failure_reason: null, ip_address: '127.0.0.1', suspicious: false, created_at: nowIso() }];
+  }
+
+  if (cleanPath === '/approvals/chains' && method === 'GET') return anyT.approvalChains as T;
+  if (cleanPath === '/approvals/chains' && method === 'POST') {
+    const ch = { id: uid('chn'), name: body.name, entity_type: body.entity_type, min_amount: String(body.min_amount || 0), currency: body.currency || 'TRY', steps: body.steps || [], is_active: true };
+    anyT.approvalChains.unshift(ch);
+    saveDb(db);
+    return ch as T;
+  }
+  if (cleanPath === '/approvals/requests' && method === 'GET') return anyT.approvalRequests as T;
+  if (cleanPath === '/approvals/requests' && method === 'POST') {
+    const amt = Number(body.amount || 0);
+    const matched = anyT.approvalChains.find((c: any) => c.entity_type === body.entity_type && Number(c.min_amount) <= amt);
+    const total = matched?.steps?.length || 1;
+    const reqObj = {
+      id: uid('apr'), entity_type: body.entity_type, entity_id: body.entity_id, entity_ref: body.entity_ref, title: body.title,
+      amount: String(amt), currency: body.currency || 'TRY', requester_name: t.user.full_name, current_level: 1, total_levels: total,
+      status: 'PENDING', due_at: new Date(Date.now() + 172800000).toISOString(), decided_at: null, created_at: nowIso(),
+      steps: [{ id: uid('stp'), level: 1, approver_role: matched?.steps?.[0]?.role || 'MANAGER', approver_name: null, decision: 'PENDING', comment: null, decided_at: null }],
+    };
+    anyT.approvalRequests.unshift(reqObj);
+    anyT.notifications.unshift({ id: uid('ntf'), user_id: null, title: `Yeni Onay: ${reqObj.entity_ref}`, body: reqObj.title, severity: 'WARNING', read_at: null, created_at: nowIso() });
+    saveDb(db);
+    return reqObj as T;
+  }
+  if (cleanPath.match(/^\/approvals\/requests\/[^/]+\/decide$/) && method === 'POST') {
+    const id = cleanPath.split('/')[3];
+    const r = anyT.approvalRequests.find((x: any) => x.id === id);
+    if (r && r.status === 'PENDING') {
+      const step = r.steps.find((s: any) => s.level === r.current_level);
+      if (step) { step.decision = body.decision; step.comment = body.comment || null; step.approver_name = t.user.email; step.decided_at = nowIso(); }
+      if (body.decision === 'REJECTED') { r.status = 'REJECTED'; r.decided_at = nowIso(); }
+      else if (r.current_level < r.total_levels) {
+        r.current_level += 1;
+        r.steps.push({ id: uid('stp'), level: r.current_level, approver_role: 'FINANCE', approver_name: null, decision: 'PENDING', comment: null, decided_at: null });
+      } else { r.status = 'APPROVED'; r.decided_at = nowIso(); }
+      saveDb(db);
+    }
+    return r as T;
+  }
+  if (cleanPath === '/notifications' && method === 'GET') {
+    const items = anyT.notifications;
+    return { items, unread_count: items.filter((n: any) => !n.read_at).length } as T;
+  }
+  if (cleanPath === '/notifications/read-all' && method === 'POST') {
+    anyT.notifications.forEach((n: any) => { if (!n.read_at) n.read_at = nowIso(); });
+    saveDb(db);
+    return { ok: true } as T;
+  }
+  if (cleanPath.match(/^\/notifications\/[^/]+\/read$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[2];
+    const n = anyT.notifications.find((x: any) => x.id === id);
+    if (n) { n.read_at = nowIso(); saveDb(db); }
+    return { ok: true } as T;
+  }
+  if (cleanPath === '/search' && method === 'GET') {
+    const params = new URLSearchParams(path.split('?')[1] || '');
+    const q = (params.get('q') || '').trim().toLowerCase();
+    if (q.length < 2) return [] as T;
+    const hits: any[] = [];
+    t.products.filter((p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)).slice(0, 5).forEach((p) => hits.push({ category: 'PRODUCT', id: p.id, title: p.name, subtitle: `SKU: ${p.sku}`, route: '/inventory' }));
+    t.invoices.filter((i) => i.invoice_no.toLowerCase().includes(q) || i.party_name.toLowerCase().includes(q)).slice(0, 5).forEach((i) => hits.push({ category: 'INVOICE', id: i.id, title: i.invoice_no, subtitle: `${i.party_name} · ${i.status}`, route: '/finance' }));
+    anyT.approvalRequests.filter((a: any) => a.entity_ref.toLowerCase().includes(q) || a.title.toLowerCase().includes(q)).slice(0, 5).forEach((a: any) => hits.push({ category: 'APPROVAL', id: a.id, title: a.entity_ref, subtitle: a.title, route: '/approvals' }));
+    return hits as T;
+  }
+  if (cleanPath === '/auth/sessions' && method === 'GET') return anyT.sessions as T;
+  if (cleanPath === '/auth/sessions/revoke-all' && method === 'POST') {
+    anyT.sessions.forEach((s: any) => { s.revoked_at = nowIso(); });
+    saveDb(db);
+    return { ok: true } as T;
+  }
+  if (cleanPath.match(/^\/auth\/sessions\/[^/]+$/) && method === 'DELETE') {
+    const id = cleanPath.split('/')[3];
+    const s = anyT.sessions.find((x: any) => x.id === id);
+    if (s) { s.revoked_at = nowIso(); saveDb(db); }
+    return { ok: true } as T;
+  }
+  if (cleanPath === '/auth/login-history' && method === 'GET') return anyT.loginHistory as T;
+
   return [] as unknown as T;
 }
 
@@ -1338,6 +1442,8 @@ export function demoDownloadFile(path: string, filename: string) {
     content = '\uFEFFSKU,Barcode,Name,Unit,Cost,Sale,OnHand\n' + t.products.map((p) => `${p.sku},${p.barcode || ''},"${p.name}",${p.unit},${p.cost_price},${p.sale_price},${p.total_on_hand}`).join('\n');
   } else if (path.includes('type=sales')) {
     content = '\uFEFFOrderNo,Customer,Date,Status,GrandTotal\n' + t.salesOrders.map((o) => `${o.order_no},"${o.customer_name}",${o.order_date},${o.status},${o.grand_total}`).join('\n');
+  } else if (path.includes('/audit-logs/export')) {
+    content = '\uFEFFtimestamp,actor_email,action,entity_type\n' + t.audits.map((a) => `"${a.created_at}","${a.actor_email || ''}","${a.action}","${a.entity_type}"`).join('\n');
   } else {
     content = '\uFEFFInvoiceNo,Type,Party,IssueDate,GrandTotal,Status\n' + t.invoices.map((i) => `${i.invoice_no},${i.invoice_type},"${i.party_name}",${i.issue_date},${i.grand_total},${i.status}`).join('\n');
   }

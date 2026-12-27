@@ -4,7 +4,15 @@ All notable changes to this project are documented in this file following [Keep 
 
 ---
 
-## [Unreleased] — v2.0.0-alpha (Phase 1: Audit & Architecture)
+## [Unreleased] — v2.0.0-alpha
+
+### Phase 2 — Security Hardening & Core Enterprise Foundation (Completed)
+- **Migration `0007_security_audit_approvals_search.sql`** (applied live to Supabase): `pg_trgm`, Audit 2.0 diff columns + immutability trigger (`prevent_audit_mutation`), `login_history`, `approval_chains`, `approval_requests`, `approval_steps`, `outbox_events`, `automation_rules.last_tested_at`, 22 composite/trigram indexes, 43 RBAC permission keys backfilled to `ADMIN`/`OWNER`, `FORCE RLS`, and 5 narrow `SECURITY DEFINER` helpers.
+- **Security fixes**: Enforced TOTP 2FA in `auth::login` (**SEC-01**), provisioned `raptor_app` in Docker + prod `rolbypassrls=false` startup check (**SEC-02**), enforced `require_permission` across all 31 modules & HR sub-modules (**SEC-03**), fail-fast prod JWT secrets (**SEC-04**), live `X-API-Key` auth & scope mapping (**SEC-05**), removed `x-powered-by` + proxy-aware rate limiting + Nginx HSTS/CSP (**SEC-06**), Audit 2.0 diffs/export + session/device management + login history (**SEC-08**), gated mobile demo password behind `__DEV__` (**SEC-09**), explicit CORS origin/headers (**SEC-10**).
+- **New enterprise modules**: Centralized Approval & Task Center (`/approvals`, `APR01`), DB-backed Notification Center (`/notifications`), Global Search (`/search`, PostgreSQL `pg_trgm` + RBAC + RLS), Transactional Outbox relay worker (`infrastructure/outbox.rs`).
+- **Verification**: `11/11` Rust unit tests (`unit_and_rls` 8/8 + `phase2_integration` 3/3) and live Supabase `phase2_security_rbac_apikey_audit_approvals_search_rls_e2e` (**PASS** in 19.54s).
+
+### Phase 1 — Audit & Architecture (Completed)
 
 ### Added
 - Completed full code-level repository audit (`RAPTOR_ERP_AUDIT.md`): 31 Rust modules, 71 SQL tables (6 migrations), 27 Next.js routes, Expo mobile app, Docker/Nginx infra, live test baseline (`8/8` Rust unit, `0` TS errors).

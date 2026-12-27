@@ -8,7 +8,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-raptor_local_dev_pw}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ../../apps/api/migrations:/docker-entrypoint-initdb.d:ro
+      - ./init-raptor-app.sql:/docker-entrypoint-initdb.d/0000_init_raptor_app.sql:ro
+      - ../../apps/api/migrations:/docker-entrypoint-initdb.d/migrations:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d raptor_erp"]
       interval: 10s
@@ -56,12 +57,14 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 8080
-      ENVIRONMENT: production
+      ENVIRONMENT: ${ENVIRONMENT:-production}
       DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:raptor_local_dev_pw@postgres:5432/raptor_erp}
+      DB_USE_SET_LOCAL_ROLE: "true"
+      TRUSTED_PROXY: "true"
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       RABBITMQ_URL: ${RABBITMQ_URL:-amqp://raptor:raptor_mq_dev@rabbitmq:5672/%2f}
-      JWT_SECRET: ${JWT_SECRET:-change-this-in-production-access-secret-32chars}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-this-in-production-refresh-secret-32chars}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (>=32 chars)}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET must be set (>=32 chars)}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}
     ports:
       - "8080:8080"

@@ -8,7 +8,7 @@ use uuid::Uuid;
 use crate::{
     error::ApiResult,
     infrastructure::db::begin_tenant_tx,
-    middleware::auth::AuthContext,
+    middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
 
@@ -79,6 +79,7 @@ pub async fn get_overview(
     State(state): State<AppState>,
     auth: AuthContext,
 ) -> ApiResult<Json<DashboardOverview>> {
+    require_permission(&auth, "dashboard.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
 
     let is_demo: bool = sqlx::query_scalar("SELECT is_demo FROM tenants WHERE id = $1")

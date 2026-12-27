@@ -1,3 +1,4 @@
+pub mod approvals;
 pub mod audit;
 pub mod auth;
 pub mod calendar;
@@ -18,6 +19,7 @@ pub mod maintenance;
 pub mod manufacturing;
 pub mod marketing;
 pub mod modules_registry;
+pub mod notifications;
 pub mod organization;
 pub mod pos;
 pub mod projects;
@@ -28,4 +30,5 @@ pub mod repairs;
 pub mod reports;
 pub mod saas;
 pub mod sales;
+pub mod search;
 pub mod studio;

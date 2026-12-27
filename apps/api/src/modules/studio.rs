@@ -3,13 +3,14 @@ use axum::{
     routing::{delete, get, patch, post},
     Json, Router,
 };
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
 use crate::{
     error::{ApiError, ApiResult},
-    infrastructure::db::begin_tenant_tx,
+    infrastructure::db::{begin_tenant_tx, write_audit},
     middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
@@ -41,6 +42,7 @@ pub struct AutomationDto {
     pub action_type: String,
     pub enabled: bool,
     pub run_count: i32,
+    pub last_tested_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Deserialize)]
@@ -70,6 +72,7 @@ pub fn validate_field_key(key: &str) -> Result<String, String> {
 }
 
 pub async fn list_fields(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<CustomFieldDto>>> {
+    require_permission(&auth, "studio.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, CustomFieldDto>(
         "SELECT id, model_name, field_key, label, field_type, required FROM studio_custom_fields ORDER BY model_name, field_key",
@@ -112,9 +115,10 @@ pub async fn delete_field(State(state): State<AppState>, auth: AuthContext, Path
 }
 
 pub async fn list_automations(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<AutomationDto>>> {
+    require_permission(&auth, "studio.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, AutomationDto>(
-        "SELECT id, name, trigger_event, action_type, enabled, run_count FROM automation_rules ORDER BY created_at DESC",
+        "SELECT id, name, trigger_event, action_type, enabled, run_count, last_tested_at FROM automation_rules ORDER BY created_at DESC",
     )
     .fetch_all(&mut *tx)
     .await?;
@@ -130,7 +134,7 @@ pub async fn create_automation(
     require_permission(&auth, "studio.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, AutomationDto>(
-        "INSERT INTO automation_rules (tenant_id, name, trigger_event, action_type) VALUES ($1, $2, $3, $4) RETURNING id, name, trigger_event, action_type, enabled, run_count",
+        "INSERT INTO automation_rules (tenant_id, name, trigger_event, action_type) VALUES ($1, $2, $3, $4) RETURNING id, name, trigger_event, action_type, enabled, run_count, last_tested_at",
     )
     .bind(auth.tenant_id)
     .bind(req.name.trim())
@@ -158,7 +162,8 @@ pub async fn toggle_automation(
 pub async fn test_automation(State(state): State<AppState>, auth: AuthContext, Path(id): Path<Uuid>) -> ApiResult<Json<serde_json::Value>> {
     require_permission(&auth, "studio.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
-    sqlx::query("UPDATE automation_rules SET run_count = run_count + 1 WHERE id = $1").bind(id).execute(&mut *tx).await?;
+    sqlx::query("UPDATE automation_rules SET run_count = run_count + 1, last_tested_at = NOW() WHERE id = $1").bind(id).execute(&mut *tx).await?;
+    write_audit(&mut tx, auth.tenant_id, Some(auth.user_id), "studio.automation_tested", "automation_rule", Some(&id.to_string()), serde_json::json!({}), auth.ip_address.as_deref()).await?;
     tx.commit().await?;
     state.mq.publish("studio.automation.tested", Some(auth.tenant_id), serde_json::json!({"rule_id": id})).await;
     Ok(Json(serde_json::json!({ "ok": true })))

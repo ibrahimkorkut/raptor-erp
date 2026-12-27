@@ -1,6 +1,7 @@
 use axum::{
-    extract::State,
-    routing::{get, post},
+    extract::{Path, State},
+    http::{header, HeaderMap},
+    routing::{delete, get, post},
     Json, Router,
 };
 use chrono::{DateTime, Duration, Utc};
@@ -25,6 +26,49 @@ pub struct LoginRequest {
     pub tenant_slug: String,
     pub email: String,
     pub password: String,
+    pub totp_code: Option<String>,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+pub struct SessionDto {
+    pub id: Uuid,
+    pub device_label: Option<String>,
+    pub ip_address: Option<String>,
+    pub user_agent: Option<String>,
+    pub last_seen_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
+    pub revoked_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+pub struct LoginHistoryDto {
+    pub id: Uuid,
+    pub email: String,
+    pub success: bool,
+    pub failure_reason: Option<String>,
+    pub ip_address: Option<String>,
+    pub user_agent: Option<String>,
+    pub suspicious: bool,
+    pub created_at: DateTime<Utc>,
+}
+
+fn extract_client_meta(headers: &HeaderMap, trusted_proxy: bool) -> (Option<String>, Option<String>) {
+    let ip = if trusted_proxy {
+        headers
+            .get("x-forwarded-for")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.split(',').next())
+            .or_else(|| headers.get("x-real-ip").and_then(|v| v.to_str().ok()))
+            .map(|s| s.trim().to_string())
+    } else {
+        None
+    };
+    let ua = headers
+        .get(header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.chars().take(250).collect());
+    (ip, ua)
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -123,6 +167,7 @@ async fn load_roles_and_perms(
 )]
 pub async fn login(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<LoginRequest>,
 ) -> ApiResult<Json<AuthResponse>> {
     let slug = req.tenant_slug.trim().to_lowercase();
@@ -130,6 +175,7 @@ pub async fn login(
     if slug.is_empty() || email.is_empty() || req.password.is_empty() {
         return Err(ApiError::BadRequest("Tenant slug, email, and password are required".into()));
     }
+    let (ip_address, user_agent) = extract_client_meta(&headers, state.config.trusted_proxy);
 
     let row = sqlx::query(
         "SELECT * FROM public.lookup_user_for_login($1, $2)",
@@ -154,7 +200,47 @@ pub async fn login(
     let totp_enabled: bool = row.get("totp_enabled");
 
     if !is_active || !verify_password(&req.password, &password_hash) {
+        let _ = sqlx::query("SELECT public.record_failed_login($1, $2, $3, $4, $5)")
+            .bind(&slug)
+            .bind(&email)
+            .bind(if !is_active { "INACTIVE_USER" } else { "INVALID_PASSWORD" })
+            .bind(ip_address.as_deref())
+            .bind(user_agent.as_deref())
+            .execute(&state.pool)
+            .await;
         return Err(ApiError::Unauthorized("Invalid tenant, email, or password".into()));
+    }
+
+    // SEC-01: Enforce TOTP 2FA verification whenever enabled on the user account.
+    if totp_enabled {
+        let code = req.totp_code.as_deref().unwrap_or("").trim();
+        if code.is_empty() {
+            return Err(ApiError::Unauthorized(
+                "TOTP_REQUIRED: 6-digit 2FA verification code required".into(),
+            ));
+        }
+        let rl_key = format!("totp:{user_id}");
+        if !state.redis.check_rate_limit(&rl_key, 10, 300).await {
+            return Err(ApiError::TooManyRequests(
+                "Too many 2FA attempts. Please wait 5 minutes.".into(),
+            ));
+        }
+        let secret: Option<String> = sqlx::query_scalar("SELECT public.lookup_user_totp_for_login($1)")
+            .bind(user_id)
+            .fetch_one(&state.pool)
+            .await?;
+        let valid = secret.as_deref().map(|s| verify_totp_code(s, code)).unwrap_or(false);
+        if !valid {
+            let _ = sqlx::query("SELECT public.record_failed_login($1, $2, $3, $4, $5)")
+                .bind(&slug)
+                .bind(&email)
+                .bind("INVALID_TOTP")
+                .bind(ip_address.as_deref())
+                .bind(user_agent.as_deref())
+                .execute(&state.pool)
+                .await;
+            return Err(ApiError::Unauthorized("Invalid 6-digit 2FA verification code".into()));
+        }
     }
 
     let mut tx = begin_tenant_tx(&state.pool, tenant_id, state.config.db_use_set_local_role).await?;
@@ -181,15 +267,43 @@ pub async fn login(
 
     let token_hash = sha256_hex(&refresh_token);
     let expires_at = DateTime::<Utc>::from_timestamp(exp_ts, 0).unwrap_or_else(|| Utc::now() + Duration::days(7));
+    let device_label = user_agent
+        .as_deref()
+        .map(|u| {
+            if u.contains("Mobile") || u.contains("Android") || u.contains("iPhone") {
+                "Mobile Device"
+            } else if u.contains("Chrome") {
+                "Chrome Browser"
+            } else if u.contains("Firefox") {
+                "Firefox Browser"
+            } else {
+                "API / Web Client"
+            }
+        })
+        .unwrap_or("API Client");
 
     sqlx::query(
-        "INSERT INTO refresh_sessions (tenant_id, user_id, token_hash, jti, expires_at) VALUES ($1, $2, $3, $4, $5)",
+        "INSERT INTO refresh_sessions (tenant_id, user_id, token_hash, jti, expires_at, ip_address, user_agent, device_label) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
     )
     .bind(tenant_id)
     .bind(user_id)
     .bind(&token_hash)
     .bind(&refresh_jti)
     .bind(expires_at)
+    .bind(ip_address.as_deref())
+    .bind(user_agent.as_deref())
+    .bind(device_label)
+    .execute(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        "INSERT INTO login_history (tenant_id, user_id, email, success, ip_address, user_agent, suspicious) VALUES ($1, $2, $3, TRUE, $4, $5, FALSE)",
+    )
+    .bind(tenant_id)
+    .bind(user_id)
+    .bind(&email)
+    .bind(ip_address.as_deref())
+    .bind(user_agent.as_deref())
     .execute(&mut *tx)
     .await?;
 
@@ -205,8 +319,8 @@ pub async fn login(
         "auth.login",
         "user",
         Some(&user_id.to_string()),
-        serde_json::json!({ "email": email, "tenant_slug": tenant_slug }),
-        None,
+        serde_json::json!({ "email": email, "tenant_slug": tenant_slug, "totp_verified": totp_enabled }),
+        ip_address.as_deref(),
     )
     .await?;
 
@@ -746,6 +860,111 @@ pub async fn verify_2fa(
     Ok(Json(serde_json::json!({ "totp_enabled": true })))
 }
 
+pub async fn list_sessions(
+    State(state): State<AppState>,
+    auth: AuthContext,
+) -> ApiResult<Json<Vec<SessionDto>>> {
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let rows = sqlx::query_as::<_, SessionDto>(
+        r#"
+        SELECT id, device_label, ip_address, user_agent, last_seen_at, expires_at, revoked_at, created_at
+        FROM refresh_sessions
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 30
+        "#,
+    )
+    .bind(auth.user_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
+pub async fn revoke_session(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let jti: Option<String> = sqlx::query_scalar(
+        "UPDATE refresh_sessions SET revoked_at = NOW() WHERE id = $1 AND user_id = $2 RETURNING jti",
+    )
+    .bind(id)
+    .bind(auth.user_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let jti = jti.ok_or_else(|| ApiError::NotFound("Session not found".into()))?;
+    write_audit(
+        &mut tx,
+        auth.tenant_id,
+        Some(auth.user_id),
+        "auth.session_revoked",
+        "session",
+        Some(&id.to_string()),
+        serde_json::json!({}),
+        auth.ip_address.as_deref(),
+    )
+    .await?;
+    tx.commit().await?;
+    state.redis.blacklist_jti(&jti, state.config.jwt_refresh_ttl_secs as u64).await;
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+pub async fn revoke_all_sessions(
+    State(state): State<AppState>,
+    auth: AuthContext,
+) -> ApiResult<Json<serde_json::Value>> {
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let jtis: Vec<String> = sqlx::query_scalar(
+        "UPDATE refresh_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL RETURNING jti",
+    )
+    .bind(auth.user_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    write_audit(
+        &mut tx,
+        auth.tenant_id,
+        Some(auth.user_id),
+        "auth.sessions_revoked_all",
+        "user",
+        Some(&auth.user_id.to_string()),
+        serde_json::json!({ "count": jtis.len() }),
+        auth.ip_address.as_deref(),
+    )
+    .await?;
+    tx.commit().await?;
+    for j in &jtis {
+        state.redis.blacklist_jti(j, state.config.jwt_refresh_ttl_secs as u64).await;
+    }
+    state.redis.blacklist_jti(&auth.jti, state.config.jwt_access_ttl_secs as u64).await;
+    Ok(Json(serde_json::json!({ "ok": true, "revoked": jtis.len() })))
+}
+
+pub async fn list_login_history(
+    State(state): State<AppState>,
+    auth: AuthContext,
+) -> ApiResult<Json<Vec<LoginHistoryDto>>> {
+    let can_view_all = auth.has_permission("audit.read");
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let rows = if can_view_all {
+        sqlx::query_as::<_, LoginHistoryDto>(
+            "SELECT id, email, success, failure_reason, ip_address, user_agent, suspicious, created_at FROM login_history ORDER BY created_at DESC LIMIT 100",
+        )
+        .fetch_all(&mut *tx)
+        .await?
+    } else {
+        sqlx::query_as::<_, LoginHistoryDto>(
+            "SELECT id, email, success, failure_reason, ip_address, user_agent, suspicious, created_at FROM login_history WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50",
+        )
+        .bind(auth.user_id)
+        .fetch_all(&mut *tx)
+        .await?
+    };
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/login", post(login))
@@ -755,4 +974,8 @@ pub fn router() -> Router<AppState> {
         .route("/me", get(me))
         .route("/2fa/setup", post(setup_2fa))
         .route("/2fa/verify", post(verify_2fa))
+        .route("/sessions", get(list_sessions))
+        .route("/sessions/revoke-all", post(revoke_all_sessions))
+        .route("/sessions/{id}", delete(revoke_session))
+        .route("/login-history", get(list_login_history))
 }

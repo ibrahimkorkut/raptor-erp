@@ -26,10 +26,8 @@ pub async fn security_headers_mw(req: Request, next: Next) -> Response {
         HeaderName::from_static("permissions-policy"),
         HeaderValue::from_static("camera=(self), microphone=(), geolocation=()"),
     );
-    headers.insert(
-        HeaderName::from_static("x-powered-by"),
-        HeaderValue::from_static("RAPTOR-ERP-Rust"),
-    );
+    // Explicitly strip any stack fingerprinting header (SEC-06)
+    headers.remove("x-powered-by");
     res
 }
 
@@ -38,14 +36,18 @@ pub async fn rate_limit_mw(
     req: Request,
     next: Next,
 ) -> Result<Response, ApiError> {
-    let ip = req
-        .headers()
-        .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.split(',').next())
-        .unwrap_or("local")
-        .trim()
-        .to_string();
+    let ip = if state.config.trusted_proxy {
+        req.headers()
+            .get("x-forwarded-for")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.split(',').next())
+            .or_else(|| req.headers().get("x-real-ip").and_then(|v| v.to_str().ok()))
+            .unwrap_or("proxy")
+            .trim()
+            .to_string()
+    } else {
+        "local".to_string()
+    };
 
     let key = format!("global:{ip}");
     if !state.redis.check_rate_limit(&key, 600, 60).await {

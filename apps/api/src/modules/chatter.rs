@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::{
     error::{ApiError, ApiResult},
     infrastructure::db::begin_tenant_tx,
-    middleware::auth::AuthContext,
+    middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
 
@@ -37,6 +37,7 @@ pub async fn list_messages(
     auth: AuthContext,
     Path((entity_type, entity_id)): Path<(String, String)>,
 ) -> ApiResult<Json<Vec<ChatterMessageDto>>> {
+    require_permission(&auth, "chatter.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, ChatterMessageDto>(
         r#"
@@ -61,6 +62,7 @@ pub async fn post_message(
     Path((entity_type, entity_id)): Path<(String, String)>,
     Json(req): Json<PostChatterReq>,
 ) -> ApiResult<Json<ChatterMessageDto>> {
+    require_permission(&auth, "chatter.write")?;
     if req.body.trim().is_empty() {
         return Err(ApiError::BadRequest("Chatter message body cannot be empty".into()));
     }

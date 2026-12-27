@@ -7,10 +7,13 @@ pub mod modules;
 pub mod openapi;
 pub mod state;
 
-use axum::{http::Method, middleware as axum_mw, Router};
+use axum::{
+    http::{header, HeaderName, Method},
+    middleware as axum_mw, Router,
+};
 use tower_http::{
     compression::CompressionLayer,
-    cors::{Any, CorsLayer},
+    cors::{AllowHeaders, AllowOrigin, CorsLayer},
     limit::RequestBodyLimitLayer,
     trace::TraceLayer,
 };
@@ -24,15 +27,13 @@ use crate::{
 };
 
 pub fn build_router(state: AppState) -> Router {
+    let origin = match state.config.cors_origin.parse::<axum::http::HeaderValue>() {
+        Ok(v) if state.config.cors_origin.trim() != "*" => AllowOrigin::exact(v),
+        _ => AllowOrigin::exact(axum::http::HeaderValue::from_static("http://localhost:3000")),
+    };
+
     let cors = CorsLayer::new()
-        .allow_origin(
-            state
-                .config
-                .cors_origin
-                .parse::<axum::http::HeaderValue>()
-                .map(|v| tower_http::cors::AllowOrigin::exact(v))
-                .unwrap_or_else(|_| tower_http::cors::AllowOrigin::any()),
-        )
+        .allow_origin(origin)
         .allow_methods([
             Method::GET,
             Method::POST,
@@ -41,7 +42,15 @@ pub fn build_router(state: AppState) -> Router {
             Method::DELETE,
             Method::OPTIONS,
         ])
-        .allow_headers(Any);
+        .allow_headers(AllowHeaders::list([
+            header::AUTHORIZATION,
+            header::CONTENT_TYPE,
+            header::ACCEPT,
+            HeaderName::from_static("x-company-id"),
+            HeaderName::from_static("x-branch-id"),
+            HeaderName::from_static("x-api-key"),
+            HeaderName::from_static("x-csrf-token"),
+        ]));
 
     let api_v1 = Router::new()
         .merge(modules::health::router())
@@ -50,6 +59,9 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/rbac", modules::rbac::router())
         .nest("/modules", modules::modules_registry::router())
         .nest("/audit-logs", modules::audit::router())
+        .nest("/approvals", modules::approvals::router())
+        .nest("/notifications", modules::notifications::router())
+        .nest("/search", modules::search::router())
         .nest("/dashboard", modules::dashboard::router())
         .nest("/inventory", modules::inventory::router())
         .nest("/sales", modules::sales::router())

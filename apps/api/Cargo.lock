@@ -2334,6 +2334,7 @@ dependencies = [
  "dotenvy",
  "hex",
  "hmac",
+ "http-body-util",
  "jsonwebtoken",
  "lapin",
  "quick-xml",

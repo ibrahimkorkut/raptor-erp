@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::{
     error::{ApiError, ApiResult},
     infrastructure::db::begin_tenant_tx,
-    middleware::auth::AuthContext,
+    middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
 
@@ -62,6 +62,7 @@ pub struct ProgressReq {
 }
 
 pub async fn list_events(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<EventDto>>> {
+    require_permission(&auth, "events.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, EventDto>(
         "SELECT id, title, location, event_date, capacity, registered_count, category, status FROM events ORDER BY event_date ASC",
@@ -77,6 +78,7 @@ pub async fn create_event(
     auth: AuthContext,
     Json(req): Json<CreateEventReq>,
 ) -> ApiResult<Json<EventDto>> {
+    require_permission(&auth, "events.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, EventDto>(
         r#"
@@ -102,6 +104,7 @@ pub async fn register_attendee(
     auth: AuthContext,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<EventDto>> {
+    require_permission(&auth, "events.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, EventDto>(
         r#"
@@ -120,6 +123,7 @@ pub async fn register_attendee(
 }
 
 pub async fn list_courses(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<CourseDto>>> {
+    require_permission(&auth, "events.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, CourseDto>(
         "SELECT id, title, category, instructor, duration_min, enrolled_count, completion_pct, certified_count FROM elearning_courses ORDER BY created_at DESC",
@@ -135,6 +139,7 @@ pub async fn create_course(
     auth: AuthContext,
     Json(req): Json<CreateCourseReq>,
 ) -> ApiResult<Json<CourseDto>> {
+    require_permission(&auth, "events.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, CourseDto>(
         r#"
@@ -160,6 +165,7 @@ pub async fn update_progress(
     Path(id): Path<Uuid>,
     Json(req): Json<ProgressReq>,
 ) -> ApiResult<Json<CourseDto>> {
+    require_permission(&auth, "events.write")?;
     let pct = req.completion_pct.clamp(0, 100);
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, CourseDto>(

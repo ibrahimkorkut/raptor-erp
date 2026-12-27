@@ -48,7 +48,9 @@ export default function App() {
   const [userName, setUserName] = useState('');
   const [tenantSlug, setTenantSlug] = useState('uludag-otomotiv');
   const [email, setEmail] = useState('admin@uludagoto.com.tr');
-  const [password, setPassword] = useState('Raptor2026!');
+  const [password, setPassword] = useState(
+    typeof __DEV__ !== 'undefined' && __DEV__ ? 'Raptor2026!' : ''
+  );
   const [tab, setTab] = useState<TabKey>('overview');
   const [overview, setOverview] = useState<OverviewResp | null>(null);
   const [leaves, setLeaves] = useState<LeaveItem[]>([]);

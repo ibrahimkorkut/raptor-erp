@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::{
     error::{ApiError, ApiResult},
     infrastructure::db::begin_tenant_tx,
-    middleware::auth::AuthContext,
+    middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
 
@@ -46,6 +46,7 @@ pub struct PostMessageReq {
 }
 
 pub async fn list_channels(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<ChannelDto>>> {
+    require_permission(&auth, "discuss.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, ChannelDto>(
         "SELECT id, name, channel_type, description, created_at FROM discuss_channels ORDER BY created_at ASC",
@@ -61,6 +62,7 @@ pub async fn create_channel(
     auth: AuthContext,
     Json(req): Json<CreateChannelReq>,
 ) -> ApiResult<Json<ChannelDto>> {
+    require_permission(&auth, "discuss.write")?;
     let name = req.name.trim().to_lowercase();
     if name.is_empty() {
         return Err(ApiError::BadRequest("Channel name cannot be empty".into()));
@@ -92,6 +94,7 @@ pub async fn list_messages(
     auth: AuthContext,
     Path(channel_id): Path<Uuid>,
 ) -> ApiResult<Json<Vec<MessageDto>>> {
+    require_permission(&auth, "discuss.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, MessageDto>(
         r#"
@@ -115,6 +118,7 @@ pub async fn post_message(
     Path(channel_id): Path<Uuid>,
     Json(req): Json<PostMessageReq>,
 ) -> ApiResult<Json<MessageDto>> {
+    require_permission(&auth, "discuss.write")?;
     if req.body.trim().is_empty() {
         return Err(ApiError::BadRequest("Message body cannot be empty".into()));
     }

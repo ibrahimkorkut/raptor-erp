@@ -41,12 +41,14 @@ import {
   GraduationCap,
   ShoppingBag,
   HelpCircle,
+  CheckSquare,
 } from 'lucide-react';
 import { RaptorPixelHead } from '@/components/brand/RaptorPixelHead';
 import { CommandPalette } from './CommandPalette';
 import { ProductTour, hasCompletedTour } from '@/components/onboarding/ProductTour';
+import { apiFetch } from '@/lib/api';
 import { useRaptor } from '@/lib/store';
-import { useIsFetching } from '@tanstack/react-query';
+import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SupportedCurrency } from '@raptor/shared';
 
 interface NavItem {
@@ -61,6 +63,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { key: 'apps', href: '/apps', labelKey: 'nav.apps', icon: LayoutGrid, tcode: 'APP01' },
   { key: 'overview', href: '/overview', labelKey: 'nav.overview', icon: LayoutDashboard, tcode: 'OV01' },
+  { key: 'approvals', href: '/approvals', labelKey: 'nav.approvals', icon: CheckSquare, tcode: 'APR01' },
   { key: 'pos', href: '/pos', labelKey: 'nav.pos', icon: Store, tcode: 'POS01', moduleFlag: 'pos' },
   { key: 'finance', href: '/finance', labelKey: 'nav.finance', icon: Landmark, tcode: 'FI01' },
   { key: 'sales', href: '/sales', labelKey: 'nav.sales', icon: TrendingUp, tcode: 'SD01' },
@@ -146,6 +149,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.replace('/login');
     }
   }, [loading, user, router]);
+
+  const qc = useQueryClient();
+  const { data: notifFeed } = useQuery({
+    queryKey: ['notifications-feed'],
+    queryFn: () =>
+      apiFetch<{ items: { id: string; title: string; body: string; severity: string; read_at: string | null }[]; unread_count: number }>('/notifications'),
+    enabled: !!user,
+    refetchInterval: 30000,
+  });
+  const markNotifRead = useMutation({
+    mutationFn: (id: string) => apiFetch(`/notifications/${id}/read`, { method: 'PATCH' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications-feed'] }),
+  });
+  const markAllRead = useMutation({
+    mutationFn: () => apiFetch('/notifications/read-all', { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications-feed'] }),
+  });
 
   if (loading || !user) {
     return (
@@ -525,25 +545,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="relative shrink-0">
               <button
                 onClick={() => setNotifOpen((v) => !v)}
+                aria-label="Notifications"
                 className="p-2 rounded-xl border border-slate-200 dark:border-[#243227] bg-slate-50 dark:bg-[#131a15] text-slate-700 dark:text-slate-200 relative"
               >
                 <Bell className="w-3.5 h-3.5" />
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#22c55e]" />
+                {(notifFeed?.unread_count ?? 0) > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#22c55e] text-[#0f1710] text-[9px] font-bold flex items-center justify-center">
+                    {notifFeed?.unread_count}
+                  </span>
+                )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-2xl shadow-xl p-3 z-40">
-                  <div className="text-xs font-bold text-slate-900 dark:text-white mb-2">
-                    {locale === 'tr-TR' ? 'Sistem Bildirimleri' : 'System Notifications'}
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-2xl shadow-xl p-3 z-40">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">
+                      {locale === 'tr-TR' ? 'Bildirim Merkezi' : 'Notification Center'}
+                    </div>
+                    {(notifFeed?.unread_count ?? 0) > 0 && (
+                      <button
+                        onClick={() => markAllRead.mutate()}
+                        className="text-[10px] font-semibold text-[#1b4327] dark:text-[#a3e635] hover:underline"
+                      >
+                        {locale === 'tr-TR' ? 'Tümünü okundu yap' : 'Mark all read'}
+                      </button>
+                    )}
                   </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900">
-                      <div className="font-semibold text-emerald-800 dark:text-emerald-300">Kurumsal İzolasyon Aktif</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">Şirket verileriniz şifreli izole alanda korunuyor.</div>
-                    </div>
-                    <div className="p-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900">
-                      <div className="font-semibold text-amber-800 dark:text-amber-300">Low Stock Watch</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">Check Inventory alerts tab.</div>
-                    </div>
+                  <div className="space-y-1.5 max-h-72 overflow-y-auto text-xs">
+                    {(notifFeed?.items ?? []).length === 0 ? (
+                      <div className="text-[11px] text-slate-500 py-4 text-center">Bildirim yok.</div>
+                    ) : (
+                      (notifFeed?.items ?? []).map((n) => (
+                        <button
+                          key={n.id}
+                          onClick={() => !n.read_at && markNotifRead.mutate(n.id)}
+                          className={`w-full text-left p-2 rounded-xl border transition ${
+                            n.read_at
+                              ? 'bg-slate-50/50 dark:bg-[#0e140f] border-slate-100 dark:border-[#1f2b22] opacity-70'
+                              : n.severity === 'WARNING'
+                              ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-900'
+                              : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200/70 dark:border-emerald-900'
+                          }`}
+                        >
+                          <div className="font-semibold text-slate-900 dark:text-white">{n.title}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{n.body}</div>
+                        </button>
+                      ))
+                    )}
                   </div>
                 </div>
               )}

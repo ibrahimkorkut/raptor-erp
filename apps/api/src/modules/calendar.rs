@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::{
     error::{ApiError, ApiResult},
     infrastructure::db::begin_tenant_tx,
-    middleware::auth::AuthContext,
+    middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
 
@@ -48,6 +48,7 @@ pub struct StatusReq {
 }
 
 pub async fn list_events(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<CalendarEventDto>>> {
+    require_permission(&auth, "calendar.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, CalendarEventDto>(
         r#"
@@ -67,6 +68,7 @@ pub async fn create_event(
     auth: AuthContext,
     Json(req): Json<CreateCalendarEventReq>,
 ) -> ApiResult<Json<CalendarEventDto>> {
+    require_permission(&auth, "calendar.write")?;
     if req.title.trim().is_empty() {
         return Err(ApiError::BadRequest("Title is required".into()));
     }
@@ -103,6 +105,7 @@ pub async fn update_status(
     Path(id): Path<Uuid>,
     Json(req): Json<StatusReq>,
 ) -> ApiResult<Json<CalendarEventDto>> {
+    require_permission(&auth, "calendar.write")?;
     let status = req.status.to_uppercase();
     if !matches!(status.as_str(), "SCHEDULED" | "DONE" | "CANCELED") {
         return Err(ApiError::BadRequest("Invalid status".into()));
@@ -128,6 +131,7 @@ pub async fn delete_event(
     auth: AuthContext,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<serde_json::Value>> {
+    require_permission(&auth, "calendar.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     sqlx::query("DELETE FROM calendar_events WHERE id = $1")
         .bind(id)

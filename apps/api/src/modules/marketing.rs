@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     error::{ApiError, ApiResult},
     infrastructure::db::begin_tenant_tx,
-    middleware::auth::AuthContext,
+    middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
 
@@ -74,6 +74,7 @@ pub struct CreateSurveyReq {
 }
 
 pub async fn list_campaigns(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<CampaignDto>>> {
+    require_permission(&auth, "marketing.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, CampaignDto>(
         "SELECT id, name, subject, segment, status, recipients_count, open_rate, click_rate, sent_at, created_at FROM marketing_campaigns ORDER BY created_at DESC",
@@ -89,6 +90,7 @@ pub async fn create_campaign(
     auth: AuthContext,
     Json(req): Json<CreateCampaignReq>,
 ) -> ApiResult<Json<CampaignDto>> {
+    require_permission(&auth, "marketing.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, CampaignDto>(
         r#"
@@ -113,6 +115,7 @@ pub async fn send_campaign(
     auth: AuthContext,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<CampaignDto>> {
+    require_permission(&auth, "marketing.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, CampaignDto>(
         r#"
@@ -131,6 +134,7 @@ pub async fn send_campaign(
 }
 
 pub async fn list_loyalty(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<LoyaltyDto>>> {
+    require_permission(&auth, "marketing.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, LoyaltyDto>(
         "SELECT id, code, name, discount_pct, min_order_amount, usage_count, active FROM loyalty_programs ORDER BY created_at DESC",
@@ -146,6 +150,7 @@ pub async fn create_loyalty(
     auth: AuthContext,
     Json(req): Json<CreateLoyaltyReq>,
 ) -> ApiResult<Json<LoyaltyDto>> {
+    require_permission(&auth, "marketing.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, LoyaltyDto>(
         r#"
@@ -166,6 +171,7 @@ pub async fn create_loyalty(
 }
 
 pub async fn list_surveys(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<SurveyDto>>> {
+    require_permission(&auth, "marketing.read")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let rows = sqlx::query_as::<_, SurveyDto>(
         "SELECT id, title, target_group, status, responses_count, nps_score FROM surveys ORDER BY created_at DESC",
@@ -181,6 +187,7 @@ pub async fn create_survey(
     auth: AuthContext,
     Json(req): Json<CreateSurveyReq>,
 ) -> ApiResult<Json<SurveyDto>> {
+    require_permission(&auth, "marketing.write")?;
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, SurveyDto>(
         r#"
