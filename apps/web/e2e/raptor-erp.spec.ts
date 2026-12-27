@@ -28,7 +28,7 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
 
     // ⌘K Command Palette -> POS01
     await page.getByRole('button', { name: /Search T-Code/i }).click();
-    await page.getByText('RAPTOR T-Code Navigation').waitFor();
+    await page.getByText(/RAPTOR Global Search/).waitFor();
     await page.getByRole('button', { name: /POS01/i }).click();
     await page.waitForURL('**/pos/**');
 
@@ -45,8 +45,8 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
     // App Launcher
     await page.locator('aside a[href*="/apps"]').click();
     await page.waitForURL('**/apps/**');
-    await expect(page.locator('main a')).toHaveCount(24);
-    await page.getByPlaceholder('Uygulama ara...').fill('Studio');
+    await expect(page.locator('main a')).toHaveCount(28);
+    await page.getByPlaceholder('Uygulama ara...').fill('Studio 2.0');
     await expect(page.locator('main a')).toHaveCount(1);
 
     // POS Terminal
@@ -95,7 +95,7 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
       ['/documents', '2027 Marmara OEM Çerçeve Tedarik Sözleşmesi'],
       ['/crm', 'EV Batarya Muhafaza'],
       ['/hr', 'EMP-101'],
-      ['/reports', 'Kurumsal Değer Dağılımı'],
+      ['/reports', 'Toplam Satış'],
       ['/integrations', 'USD / TRY'],
     ] as const) {
       await page.locator(`aside a[href*="${href}"]`).click();
@@ -322,7 +322,7 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
 
     await page.goto(`${BASE}/settings/`);
     await page.getByRole('button', { name: /Sektör Paketleri/i }).click();
-    await expect(page.getByText('AUTOMOTIVE_OSB').first()).toBeVisible();
+    await expect(page.getByText('Otomotiv Yan Sanayi (IATF 16949)').first()).toBeVisible();
 
     expect(errors).toEqual([]);
   });
