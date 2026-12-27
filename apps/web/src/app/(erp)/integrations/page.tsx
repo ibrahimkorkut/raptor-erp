@@ -27,6 +27,7 @@ export default function IntegrationsPage() {
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['int-fx'] });
       qc.invalidateQueries({ queryKey: ['int-events'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-overview'] });
       showToast(`TCMB kurları güncellendi (${r.source})`);
     },
   });

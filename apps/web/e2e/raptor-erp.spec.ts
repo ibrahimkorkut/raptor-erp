@@ -55,7 +55,12 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
     await page.getByRole('button', { name: /BRK-401/i }).click();
     await page.getByRole('button', { name: /Nakit/i }).click();
     await page.getByRole('button', { name: /Tahsilatı Tamamla/i }).click();
+    await expect(page.getByText(/genel toplam kadar veya daha fazla/i).first()).toBeVisible();
+    await expect(page.getByText(/POS Fişi/i)).toHaveCount(0);
+    await page.locator('input[placeholder*="Alınan tutar"]').fill('500');
+    await page.getByRole('button', { name: /Tahsilatı Tamamla/i }).click();
     await expect(page.getByText(/POS Fişi/i)).toBeVisible();
+    await expect(page.getByText(/Alınan Tutar/i)).toBeVisible();
   });
 
   test('03. Core ERP Modules + Odoo Chatter + Documents E-Sign + Quality + Studio', async ({ page }) => {
@@ -104,6 +109,39 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
     await page.getByPlaceholder('Görünür Etiket').fill('E2E Alanı');
     await page.getByRole('button', { name: 'Özel Alan Ekle' }).click();
     await expect(page.getByText('x_e2e_flag')).toBeVisible();
+    await page.getByRole('button', { name: 'Test' }).first().click();
+    await expect(page.getByText(/Test edildi/i).first()).toBeVisible();
+
+    // Documents e-sign persists after reload
+    await page.locator('aside a[href*="/documents"]').click();
+    await page.getByRole('button', { name: /Dijital İmzala/i }).first().click();
+    await page.waitForTimeout(250);
+    await page.reload();
+    await expect(page.getByText(/İmzalandı/i)).toHaveCount(2);
+
+    // Finance invoice posts to Trial Balance (120 Alıcılar)
+    await page.locator('aside a[href*="/finance"]').click();
+    await page.getByRole('button', { name: /Yeni Fatura/i }).click();
+    await page.getByPlaceholder('Cari Ünvanı').fill('TestSprite Cari');
+    await page.locator('form input[type="number"]').first().fill('1000');
+    await page.getByRole('button', { name: /Fatura Kes/i }).click();
+    await page.getByRole('button', { name: /Mizan Raporu/i }).click();
+    await expect(page.getByText(/Toplam \(Mizan Dengesi\)/i)).toBeVisible();
+    await expect(page.getByText(/1\.741\.200|1,741,200/)).toBeVisible();
+
+    // Purchasing PO receive posts to stock movements
+    await page.locator('aside a[href*="/purchasing"]').click();
+    await page.getByRole('button', { name: /Mal Kabul/i }).first().click();
+    await page.locator('aside a[href*="/inventory"]').click();
+    await page.getByRole('button', { name: /Hareket Defteri/i }).click();
+    await expect(page.getByText('PO-HAM-2088')).toBeVisible();
+
+    // Manufacturing work order completion posts finished goods to movements
+    await page.locator('aside a[href*="/manufacturing"]').click();
+    await page.getByRole('button', { name: /Tamamla/i }).first().click();
+    await page.locator('aside a[href*="/inventory"]').click();
+    await page.getByRole('button', { name: /Hareket Defteri/i }).click();
+    await expect(page.getByText('LOT-26-BRK41')).toBeVisible();
 
     expect(errors).toEqual([]);
   });
@@ -118,6 +156,16 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
     await page.locator('aside a[href*="/inventory"]').click();
     await expect(page.getByText('KMS-SZN-01')).toBeVisible();
     await expect(page.getByText('BRK-401')).toHaveCount(0);
+    await page.getByRole('button', { name: /Hareket Defteri/i }).click();
+    await expect(page.getByText('LOT-DOS-18')).toBeVisible();
+    await expect(page.getByText('BRK-401')).toHaveCount(0);
+    await expect(page.getByText('SAC-37')).toHaveCount(0);
+    await expect(page.getByText('BOSB-ANA')).toHaveCount(0);
+
+    await page.locator('aside a[href*="/hr"]').click();
+    await expect(page.getByText('Fatma Aksoy')).toBeVisible();
+    await expect(page.getByText('Mehmet Aydın')).toHaveCount(0);
+    await expect(page.getByText('Ayşe Şahin')).toHaveCount(0);
   });
 
   test('05. Responsive Layout Check (Mobile 375px & Tablet 768px)', async ({ page }) => {

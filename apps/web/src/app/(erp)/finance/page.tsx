@@ -44,10 +44,12 @@ export default function FinancePage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['fin-invoices'] });
+      qc.invalidateQueries({ queryKey: ['fin-journals'] });
+      qc.invalidateQueries({ queryKey: ['fin-trial'] });
       qc.invalidateQueries({ queryKey: ['dashboard-overview'] });
       setInvModal(false);
       setInvForm({ invoice_type: 'SALES', party_name: '', subtotal: '100000', tax_rate: '20', currency: 'TRY' });
-      showToast('Fatura oluşturuldu ve RabbitMQ event yayınlandı.');
+      showToast('Fatura oluşturuldu ve yevmiye fişi işlendi.');
     },
     onError: (e: Error) => showToast(e.message, 'err'),
   });
@@ -60,6 +62,9 @@ export default function FinancePage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['fin-invoices'] });
+      qc.invalidateQueries({ queryKey: ['fin-journals'] });
+      qc.invalidateQueries({ queryKey: ['fin-trial'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-overview'] });
       showToast('Tahsilat/ödeme kaydedildi.');
     },
   });
@@ -261,6 +266,20 @@ export default function FinancePage() {
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr className="bg-slate-50/80 dark:bg-[#0e140f] border-t-2 border-slate-200 dark:border-[#243227] font-bold">
+                <td className="p-3.5" colSpan={2}>Toplam (Mizan Dengesi)</td>
+                <td className="p-3.5 text-right font-mono text-[#1b4327] dark:text-[#a3e635]">
+                  {formatMoney(trial.reduce((s, r) => s + Number(r.total_debit), 0), 'TRY', locale)}
+                </td>
+                <td className="p-3.5 text-right font-mono text-[#1b4327] dark:text-[#a3e635]">
+                  {formatMoney(trial.reduce((s, r) => s + Number(r.total_credit), 0), 'TRY', locale)}
+                </td>
+                <td className="p-3.5 text-right font-mono">
+                  {formatMoney(trial.reduce((s, r) => s + Number(r.balance), 0), 'TRY', locale)}
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </Card>
       )}

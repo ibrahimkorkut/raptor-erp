@@ -27,6 +27,14 @@ export default function CrmPage() {
   const { data: opps = [] } = useQuery({ queryKey: ['crm-opps'], queryFn: () => apiFetch<Opp[]>('/crm/opportunities') });
   const { data: leads = [] } = useQuery({ queryKey: ['crm-leads'], queryFn: () => apiFetch<Lead[]>('/crm/leads') });
   const { data: acts = [] } = useQuery({ queryKey: ['crm-acts'], queryFn: () => apiFetch<Activity[]>('/crm/activities') });
+  const { data: fx = [] } = useQuery({ queryKey: ['int-fx'], queryFn: () => apiFetch<{ base_currency: string; rate: string }[]>('/integrations/fx') });
+
+  const rateToTry = (cur: string) => {
+    if (cur === 'TRY') return 1;
+    const found = fx.find((r) => r.base_currency === cur);
+    if (found) return Number(found.rate);
+    return cur === 'EUR' ? 41.89 : cur === 'USD' ? 38.45 : 1;
+  };
 
   const moveStage = useMutation({
     mutationFn: ({ id, stage }: { id: string; stage: string }) =>
@@ -71,7 +79,7 @@ export default function CrmPage() {
         <div className="grid grid-cols-1 md:flex md:overflow-x-auto md:pb-2 xl:grid xl:grid-cols-5 xl:overflow-visible gap-3">
           {STAGES.map((stage, idx) => {
             const col = opps.filter((o) => o.stage === stage);
-            const sum = col.reduce((s, o) => s + Number(o.expected_value), 0);
+            const sum = col.reduce((s, o) => s + Number(o.expected_value) * rateToTry(o.currency), 0);
             return (
               <div key={stage} className="rounded-2xl bg-slate-100/70 dark:bg-[#0e140f] border border-slate-200/70 dark:border-[#1f2b22] p-3 space-y-2.5 md:min-w-[240px] md:flex-1 xl:min-w-0">
                 <div className="flex items-center justify-between px-1">

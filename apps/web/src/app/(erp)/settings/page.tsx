@@ -15,7 +15,7 @@ interface UserRow { id: string; email: string; full_name: string; is_active: boo
 interface SubStatus { plan_code: string; status: string; max_users: number; max_companies: number; max_warehouses: number; used_users: number; used_companies: number; used_warehouses: number }
 interface AdminTenant { id: string; slug: string; name: string; industry_profile: string; plan_code: string; status: string; user_count: number; company_count: number; is_demo: boolean }
 interface StudioField { id: string; model_name: string; field_key: string; label: string; field_type: string; required: boolean }
-interface StudioRule { id: string; name: string; trigger_event: string; action_type: string; enabled: boolean; run_count: number }
+interface StudioRule { id: string; name: string; trigger_event: string; action_type: string; enabled: boolean; run_count: number; last_tested_at?: string | null }
 
 const MODULE_META: Record<string, { name: string; desc: string }> = {
   finance: { name: 'Finans & TDHP Muhasebe', desc: 'Hesap planı, yevmiye, UBL-TR e-Fatura' },
@@ -68,7 +68,11 @@ export default function SettingsPage() {
   });
   const testRule = useMutation({
     mutationFn: (id: string) => apiFetch(`/studio/automations/${id}/test`, { method: 'POST' }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['std-rules'] }); showToast('Otomasyon test edildi.'); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['std-rules'] });
+      qc.invalidateQueries({ queryKey: ['set-audits'] });
+      showToast('Otomasyon test edildi ve kaydedildi.');
+    },
   });
 
   const { data: mods = [] } = useQuery({ queryKey: ['set-mods'], queryFn: () => apiFetch<ModuleFlag[]>('/modules') });
@@ -209,9 +213,12 @@ export default function SettingsPage() {
             <div className="space-y-2">
               {studioRules.map((r) => (
                 <div key={r.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0e140f] border border-slate-100 dark:border-[#1f2b22] flex items-center justify-between gap-2 text-xs">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="font-bold break-words">{r.name}</div>
                     <div className="font-mono text-[10px] text-slate-500 break-all">{r.trigger_event} → {r.action_type} ({r.run_count}×)</div>
+                    {r.last_tested_at && (
+                      <Badge tone="green">Test edildi · {formatDate(r.last_tested_at, locale)}</Badge>
+                    )}
                   </div>
                   <Button size="sm" variant="secondary" className="shrink-0" onClick={() => testRule.mutate(r.id)}><Play className="w-3 h-3" /> Test</Button>
                 </div>

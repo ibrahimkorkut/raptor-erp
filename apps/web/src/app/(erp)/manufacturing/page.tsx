@@ -38,6 +38,9 @@ export default function ManufacturingPage() {
     onSuccess: (_, v) => {
       qc.invalidateQueries({ queryKey: ['mfg-wos'] });
       qc.invalidateQueries({ queryKey: ['inv-products'] });
+      qc.invalidateQueries({ queryKey: ['inv-stock'] });
+      qc.invalidateQueries({ queryKey: ['inv-movements'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-overview'] });
       showToast(`İş emri durumu: ${v.status}`);
     },
   });

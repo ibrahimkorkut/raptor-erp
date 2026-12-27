@@ -9,7 +9,7 @@ import { useRaptor } from '@/lib/store';
 import { Badge, Button, Card, Input, Modal, PageHeader, Tabs } from '@/components/ui/primitives';
 
 interface Product { id: string; sku: string; barcode: string | null; name: string; sale_price: string; total_on_hand: string }
-interface PosOrder { id: string; order_no: string; customer_name: string; payment_method: string; grand_total: string; change_due: string; created_at: string }
+interface PosOrder { id: string; order_no: string; customer_name: string; payment_method: string; grand_total: string; cash_received?: string; change_due: string; items?: CartItem[]; created_at: string }
 interface CartItem { product_id: string; sku: string; name: string; qty: number; unit_price: number }
 
 export default function PosPage() {
@@ -22,6 +22,7 @@ export default function PosPage() {
   const [customer, setCustomer] = useState('Perakende Müşteri');
   const [payment, setPayment] = useState<'CARD' | 'CASH'>('CARD');
   const [cashIn, setCashIn] = useState('');
+  const [cashError, setCashError] = useState('');
   const [receipt, setReceipt] = useState<PosOrder | null>(null);
 
   const { data: products = [] } = useQuery({ queryKey: ['inv-products'], queryFn: () => apiFetch<Product[]>('/inventory/products') });
@@ -45,6 +46,9 @@ export default function PosPage() {
   const tax = sub * 0.2;
   const total = sub + tax;
 
+  const cashNum = cashIn.trim() === '' ? null : Number(cashIn);
+  const cashInvalid = payment === 'CASH' && (cashNum === null || !Number.isFinite(cashNum) || cashNum < total);
+
   const checkout = useMutation({
     mutationFn: () =>
       apiFetch<PosOrder>('/pos/orders', {
@@ -53,7 +57,7 @@ export default function PosPage() {
           customer_name: customer,
           payment_method: payment,
           discount_pct: discPct,
-          cash_received: payment === 'CASH' ? Number(cashIn || total) : total,
+          cash_received: payment === 'CASH' ? (cashNum ?? null) : total,
           items: cart,
         }),
       }),
@@ -61,12 +65,29 @@ export default function PosPage() {
       setReceipt(order);
       setCart([]);
       setCashIn('');
+      setCashError('');
       qc.invalidateQueries({ queryKey: ['pos-orders'] });
       qc.invalidateQueries({ queryKey: ['inv-products'] });
+      qc.invalidateQueries({ queryKey: ['inv-stock'] });
+      qc.invalidateQueries({ queryKey: ['inv-movements'] });
       showToast(`Satış tamamlandı: ${order.order_no}`);
     },
-    onError: (e: Error) => showToast(e.message, 'err'),
+    onError: (e: Error) => {
+      setCashError(e.message);
+      showToast(e.message, 'err');
+    },
   });
+
+  const handleCheckout = () => {
+    if (cashInvalid) {
+      const msg = 'Nakit satış için genel toplam kadar veya daha fazla tutar giriniz.';
+      setCashError(msg);
+      showToast(msg, 'err');
+      return;
+    }
+    setCashError('');
+    checkout.mutate();
+  };
 
   const filtered = products.filter(
     (p) =>
@@ -163,9 +184,19 @@ export default function PosPage() {
               </Button>
             </div>
             {payment === 'CASH' && (
-              <Input type="number" value={cashIn} onChange={(e) => setCashIn(e.target.value)} placeholder={`Alınan tutar (${Math.ceil(total)})`} />
+              <div className="space-y-1">
+                <Input
+                  type="number"
+                  value={cashIn}
+                  onChange={(e) => { setCashIn(e.target.value); setCashError(''); }}
+                  placeholder={`Alınan tutar (min ${Math.ceil(total)})`}
+                />
+                {cashError && (
+                  <p className="text-[11px] font-semibold text-red-600 dark:text-red-400">{cashError}</p>
+                )}
+              </div>
             )}
-            <Button disabled={cart.length === 0 || checkout.isPending} onClick={() => checkout.mutate()} variant="lime" className="w-full py-2.5">
+            <Button disabled={cart.length === 0 || checkout.isPending} onClick={handleCheckout} variant="lime" className="w-full py-2.5">
               Tahsilatı Tamamla
             </Button>
           </Card>
@@ -205,7 +236,20 @@ export default function PosPage() {
               <div className="text-slate-500">{receipt.customer_name}</div>
             </div>
             <div className="flex justify-between"><span>Ödeme Tipi</span><span>{receipt.payment_method}</span></div>
+            {receipt.items && receipt.items.length > 0 && (
+              <div className="border-y border-dashed py-2 space-y-1">
+                {receipt.items.map((it) => (
+                  <div key={it.product_id} className="flex justify-between gap-2 text-[11px]">
+                    <span className="truncate">{it.qty}× {it.name}</span>
+                    <span className="shrink-0">{formatMoney(it.qty * it.unit_price, 'TRY', locale)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="flex justify-between font-bold text-base"><span>TOPLAM</span><span>{formatMoney(receipt.grand_total, 'TRY', locale)}</span></div>
+            {receipt.cash_received && (
+              <div className="flex justify-between"><span>Alınan Tutar</span><span>{formatMoney(receipt.cash_received, 'TRY', locale)}</span></div>
+            )}
             <div className="flex justify-between"><span>Para Üstü</span><span>{formatMoney(receipt.change_due, 'TRY', locale)}</span></div>
             <Button onClick={() => window.print()} className="w-full"><Printer className="w-3.5 h-3.5" /> Fiş Yazdır</Button>
           </div>

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { AuthUser } from '@raptor/shared';
 
-const STORAGE_KEY = 'raptor_pages_demo_db_v3';
+const STORAGE_KEY = 'raptor_pages_demo_db_v4';
 
 interface TenantBundle {
   user: AuthUser;
@@ -390,6 +390,20 @@ function seedDb(): DemoDb {
     audits: [{ id: 'au-ipk', actor_email: 'admin@ipekyolutekstil.com.tr', action: 'tenant.seeded', entity_type: 'tenant', created_at: nowIso() }],
     events: [{ id: 'ev-ipk', routing_key: 'tenant.company.created', transport: 'pages-demo-bus', published_at: nowIso(), payload: { zone: 'DOSAB' } }],
     subscription: { plan_code: 'GROWTH', status: 'TRIAL', max_users: 35, max_companies: 3, max_warehouses: 10, used_users: 1, used_companies: 1, used_warehouses: 1 },
+    movements: [{ id: 'mv-ipk-1', product_sku: 'KMS-SZN-01', product_name: 'Bursa İpek Karışımlı Saten Kumaş (Ekru)', from_warehouse: null, to_warehouse: 'DOSAB-KUMAS', movement_type: 'IN', quantity: '1420', lot_number: 'LOT-DOS-18', created_at: nowIso() }],
+    departments: [{ id: 'd-ipk-1', code: 'DOK', name: 'Dokuma & Boyahane' }, { id: 'd-ipk-2', code: 'IHR', name: 'İhracat & Tasarım' }],
+    employees: [
+      { id: 'e-ipk-1', employee_no: 'IPK-101', full_name: 'Fatma Aksoy', email: 'admin@ipekyolutekstil.com.tr', department_name: 'Dokuma & Boyahane', hire_date: '2021-05-10', base_salary: '68000', currency: 'TRY', shift_code: 'DAY_08_17', status: 'ACTIVE' },
+      { id: 'e-ipk-2', employee_no: 'IPK-102', full_name: 'Merve Demir', email: 'm.demir@ipekyolutekstil.com.tr', department_name: 'İhracat & Tasarım', hire_date: '2023-06-01', base_salary: '54000', currency: 'TRY', shift_code: 'DAY_08_17', status: 'ACTIVE' },
+    ],
+    leaves: [{ id: 'lv-ipk-1', employee_id: 'e-ipk-2', employee_name: 'Merve Demir', leave_type: 'ANNUAL', start_date: '2027-01-05', end_date: '2027-01-07', days: '3.0', status: 'PENDING', reason: 'Yıllık izin' }],
+    suppliers: [{ id: 'su-ipk-1', code: 'IPL-01', name: 'Bursa İplik & Ham İpek A.Ş.', city: 'Bursa', currency: 'TRY', payment_terms_days: 30 }],
+    bankCash: [{ id: 'bk-ipk-1', account_kind: 'BANK', name: 'DOSAB Ticari TL Hesabı', bank_name: 'Yapı Kredi', iban: 'TR710006701000000044112233', currency: 'TRY', balance: '920000.00' }],
+    journals: [{ id: 'je-ipk-1', entry_no: 'YEV-IPK-0001', entry_date: '2026-12-12', description: 'Milano İhracat Faturası (DEMO)', status: 'POSTED', total_debit: '420000', total_credit: '420000', lines: [{ account_id: 'ac-120', debit: 420000, credit: 0 }, { account_id: 'ac-601', debit: 0, credit: 420000 }] }],
+    activities: [{ id: 'act-ipk-1', activity_type: 'MEETING', subject: 'Milano kumaş koleksiyonu renk onayı' }],
+    apiKeys: [],
+    studioFields: [],
+    studioRules: [],
     discussChannels: [{ id: 'dc-ipk-1', name: 'genel', channel_type: 'CHANNEL', description: 'DOSAB dokuma ve boyahane iletişimi', created_at: nowIso() }],
     discussMessages: [{ id: 'dm-ipk-1', channel_id: 'dc-ipk-1', author_name: 'Fatma Aksoy', body: 'Milano koleksiyonu boyama lotu onaylandı.', created_at: nowIso() }],
     calendarEvents: [{ id: 'cal-ipk-1', title: 'Milano Moda Kumaş Sunumu', event_type: 'MEETING', event_date: today(), start_time: '14:00', end_time: '15:00', location: 'DOSAB Showroom', attendees: 'Fatma A.', notes: 'Ekru saten numune seti', status: 'SCHEDULED', created_at: nowIso() }],
@@ -439,6 +453,114 @@ function saveDb(db: DemoDb) {
 function pushAudit(t: TenantBundle, action: string, entity_type: string) {
   t.audits.unshift({ id: uid('au'), actor_email: t.user.email, action, entity_type, created_at: nowIso() });
   t.events.unshift({ id: uid('ev'), routing_key: action, transport: 'pages-demo-bus', published_at: nowIso(), payload: { entity_type } });
+}
+
+function adjustStock(
+  t: TenantBundle,
+  productId: string,
+  deltaQty: number,
+  movementType: 'IN' | 'OUT',
+  lotNumber: string | null,
+  unitCost?: number
+) {
+  const prod = t.products.find((p) => p.id === productId);
+  if (!prod) return;
+  const qty = Math.abs(deltaQty);
+  if (qty <= 0) return;
+
+  prod.total_on_hand = String(Math.max(0, Number(prod.total_on_hand) + deltaQty));
+
+  let bal = t.stock.find((s) => s.product_id === productId);
+  if (bal) {
+    const prevQty = Number(bal.qty_on_hand);
+    const nextQty = Math.max(0, prevQty + deltaQty);
+    if (movementType === 'IN' && unitCost !== undefined && nextQty > 0) {
+      bal.avg_cost = (((prevQty * Number(bal.avg_cost)) + qty * unitCost) / nextQty).toFixed(2);
+    }
+    bal.qty_on_hand = String(nextQty);
+  } else {
+    const wh = t.warehouses[0];
+    if (wh) {
+      bal = {
+        warehouse_id: wh.id,
+        warehouse_code: wh.code,
+        warehouse_name: wh.name,
+        product_id: prod.id,
+        sku: prod.sku,
+        product_name: prod.name,
+        qty_on_hand: String(Math.max(0, deltaQty)),
+        qty_reserved: '0',
+        avg_cost: unitCost !== undefined ? String(unitCost) : prod.cost_price,
+      };
+      t.stock.push(bal);
+    }
+  }
+
+  const whCode = bal?.warehouse_code || t.warehouses[0]?.code || 'MAIN';
+  t.movements.unshift({
+    id: uid('mv'),
+    product_sku: prod.sku,
+    product_name: prod.name,
+    from_warehouse: movementType === 'OUT' ? whCode : null,
+    to_warehouse: movementType === 'IN' ? whCode : null,
+    movement_type: movementType,
+    quantity: String(qty),
+    lot_number: lotNumber,
+    created_at: nowIso(),
+  });
+}
+
+function postInvoiceJournal(t: TenantBundle, inv: any) {
+  const sub = Number(inv.subtotal || 0);
+  const tax = Number(inv.tax_total || 0);
+  const grand = Number(inv.grand_total || sub + tax);
+  if (grand <= 0) return;
+  const isSales = String(inv.invoice_type).toUpperCase() === 'SALES';
+  const lines = isSales
+    ? [
+        { account_id: 'ac-120', debit: grand, credit: 0 },
+        { account_id: 'ac-600', debit: 0, credit: sub },
+        ...(tax > 0 ? [{ account_id: 'ac-391', debit: 0, credit: tax }] : []),
+      ]
+    : [
+        { account_id: 'ac-150', debit: sub, credit: 0 },
+        ...(tax > 0 ? [{ account_id: 'ac-191', debit: tax, credit: 0 }] : []),
+        { account_id: 'ac-320', debit: 0, credit: grand },
+      ];
+  t.journals.unshift({
+    id: uid('je'),
+    entry_no: `YEV-${uid('').slice(1, 7).toUpperCase()}`,
+    entry_date: inv.issue_date || today(),
+    description: `${isSales ? 'Satış' : 'Alış'} Faturası Tahakkuku (${inv.invoice_no})`,
+    status: 'POSTED',
+    total_debit: String(grand),
+    total_credit: String(grand),
+    lines,
+  });
+}
+
+function postPaymentJournal(t: TenantBundle, inv: any, amount: number) {
+  if (amount <= 0) return;
+  const isSales = String(inv.invoice_type).toUpperCase() === 'SALES';
+  const lines = isSales
+    ? [
+        { account_id: 'ac-102', debit: amount, credit: 0 },
+        { account_id: 'ac-120', debit: 0, credit: amount },
+      ]
+    : [
+        { account_id: 'ac-320', debit: amount, credit: 0 },
+        { account_id: 'ac-102', debit: 0, credit: amount },
+      ];
+  t.journals.unshift({
+    id: uid('je'),
+    entry_no: `YEV-${uid('').slice(1, 7).toUpperCase()}`,
+    entry_date: today(),
+    description: `${isSales ? 'Tahsilat' : 'Ödeme'} Kaydı (${inv.invoice_no})`,
+    status: 'POSTED',
+    total_debit: String(amount),
+    total_credit: String(amount),
+    lines,
+  });
 }
 
 function buildUblXml(tenantName: string, inv: any): string {
@@ -547,6 +669,7 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
     const tax = +(sub * Number(body.tax_rate ?? 20) / 100).toFixed(2);
     const inv = { id: uid('inv'), invoice_type: body.invoice_type, invoice_no: `INV-${uid('').slice(1).toUpperCase()}`, party_name: body.party_name, issue_date: today(), due_date: today(), currency: body.currency || 'TRY', subtotal: String(sub), tax_total: String(tax), grand_total: String(sub + tax), paid_amount: '0', status: 'ISSUED', is_demo: true };
     t.invoices.unshift(inv);
+    postInvoiceJournal(t, inv);
     pushAudit(t, 'finance.invoice_created', 'invoice');
     saveDb(db);
     return inv as T;
@@ -554,7 +677,14 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
   if (cleanPath.match(/^\/finance\/invoices\/[^/]+\/pay$/) && method === 'POST') {
     const id = cleanPath.split('/')[3];
     const inv = t.invoices.find((i) => i.id === id);
-    if (inv) { inv.paid_amount = inv.grand_total; inv.status = 'PAID'; pushAudit(t, 'finance.invoice_paid', 'invoice'); saveDb(db); }
+    if (inv && inv.status !== 'PAID') {
+      const remaining = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
+      inv.paid_amount = inv.grand_total;
+      inv.status = 'PAID';
+      postPaymentJournal(t, inv, remaining);
+      pushAudit(t, 'finance.invoice_paid', 'invoice');
+      saveDb(db);
+    }
     return inv as T;
   }
   if (cleanPath === '/finance/journals' && method === 'GET') return t.journals as T;
@@ -633,7 +763,9 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
       if (act === 'deliver') { o.status = 'DELIVERED'; o.delivery_status = 'DELIVERED'; }
       if (act === 'invoice') {
         o.status = 'INVOICED';
-        t.invoices.unshift({ id: uid('inv'), invoice_type: 'SALES', invoice_no: `FAT-${uid('').slice(1).toUpperCase()}`, party_name: o.customer_name, issue_date: today(), due_date: today(), currency: o.currency, subtotal: o.subtotal, tax_total: o.tax_total, grand_total: o.grand_total, paid_amount: '0', status: 'ISSUED', is_demo: true });
+        const inv = { id: uid('inv'), invoice_type: 'SALES', invoice_no: `FAT-${uid('').slice(1).toUpperCase()}`, party_name: o.customer_name, issue_date: today(), due_date: today(), currency: o.currency, subtotal: o.subtotal, tax_total: o.tax_total, grand_total: o.grand_total, paid_amount: '0', status: 'ISSUED', is_demo: true };
+        t.invoices.unshift(inv);
+        postInvoiceJournal(t, inv);
       }
       pushAudit(t, `sales_order.${act}`, 'sales_order');
       saveDb(db);
@@ -662,7 +794,15 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
   if (cleanPath.match(/^\/purchasing\/orders\/[^/]+\/receive$/) && method === 'POST') {
     const id = cleanPath.split('/')[3];
     const po = t.purchaseOrders.find((x) => x.id === id);
-    if (po) { po.status = 'RECEIVED'; po.receipt_status = 'RECEIVED'; pushAudit(t, 'purchase_order.received', 'purchase_order'); saveDb(db); }
+    if (po && po.status !== 'RECEIVED') {
+      po.status = 'RECEIVED';
+      po.receipt_status = 'RECEIVED';
+      for (const line of po.lines || []) {
+        adjustStock(t, line.product_id, Number(line.quantity || 0), 'IN', po.order_no, Number(line.unit_cost));
+      }
+      pushAudit(t, 'purchase_order.received', 'purchase_order');
+      saveDb(db);
+    }
     return { ok: true } as T;
   }
 
@@ -722,7 +862,16 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
   if (cleanPath.match(/^\/manufacturing\/work-orders\/[^/]+\/status$/) && method === 'PATCH') {
     const id = cleanPath.split('/')[3];
     const wo = t.workOrders.find((x) => x.id === id);
-    if (wo) { wo.status = body.status; if (body.status === 'COMPLETED') wo.completed_qty = wo.planned_qty; pushAudit(t, 'mfg.work_order_status', 'work_order'); saveDb(db); }
+    if (wo) {
+      const wasCompleted = wo.status === 'COMPLETED';
+      wo.status = body.status;
+      if (body.status === 'COMPLETED' && !wasCompleted) {
+        wo.completed_qty = wo.planned_qty;
+        adjustStock(t, wo.product_id, Number(wo.planned_qty || 0), 'IN', wo.lot_number || wo.wo_no);
+      }
+      pushAudit(t, 'mfg.work_order_status', 'work_order');
+      saveDb(db);
+    }
     return wo as T;
   }
 
@@ -810,12 +959,16 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
     const sub = rawSub * (1 - Number(body.discount_pct || 0) / 100);
     const tax = sub * 0.2;
     const grand = +(sub + tax).toFixed(2);
-    const cash = Number(body.cash_received || grand);
+    const rawCash = body.cash_received;
+    const hasCash = rawCash !== undefined && rawCash !== null && String(rawCash).trim() !== '' && Number.isFinite(Number(rawCash));
+    if (body.payment_method === 'CASH' && (!hasCash || Number(rawCash) < grand)) {
+      throw new Error('Nakit ödemede alınan tutar genel toplamdan az olamaz.');
+    }
+    const cash = body.payment_method === 'CASH' ? Number(rawCash) : grand;
     const ord = { id: uid('pos'), order_no: `POS-${uid('').slice(1).toUpperCase()}`, customer_name: body.customer_name || 'Perakende Müşteri', payment_method: body.payment_method, subtotal: sub.toFixed(2), tax_total: tax.toFixed(2), grand_total: grand.toFixed(2), cash_received: Math.max(cash, grand).toFixed(2), change_due: Math.max(0, cash - grand).toFixed(2), items, created_at: nowIso() };
     t.posOrders.unshift(ord);
     for (const it of items) {
-      const p = t.products.find((x) => x.id === it.product_id);
-      if (p) p.total_on_hand = String(Math.max(0, Number(p.total_on_hand) - Number(it.qty)));
+      adjustStock(t, it.product_id, -Number(it.qty || 0), 'OUT', ord.order_no);
     }
     pushAudit(t, 'pos.order_paid', 'pos_order');
     saveDb(db);
@@ -905,9 +1058,14 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
     return d as T;
   }
   if (cleanPath.match(/^\/documents\/[^/]+\/sign$/) && method === 'POST') {
-    const id = cleanPath.split('/')[3];
+    const id = cleanPath.split('/')[2];
     const d = t.documents.find((x) => x.id === id);
-    if (d) { d.sign_status = 'SIGNED'; d.signed_by = t.user.email; d.signed_at = nowIso(); pushAudit(t, 'document.signed', 'document'); saveDb(db); }
+    if (!d) throw new Error('Doküman bulunamadı.');
+    d.sign_status = 'SIGNED';
+    d.signed_by = t.user.email;
+    d.signed_at = nowIso();
+    pushAudit(t, 'document.signed', 'document');
+    saveDb(db);
     return d as T;
   }
 
@@ -936,7 +1094,13 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
   if (cleanPath.match(/^\/studio\/automations\/[^/]+\/test$/) && method === 'POST') {
     const id = cleanPath.split('/')[3];
     const r = t.studioRules.find((x) => x.id === id);
-    if (r) { r.run_count += 1; pushAudit(t, 'studio.automation_tested', 'automation_rule'); saveDb(db); }
+    if (r) {
+      r.run_count += 1;
+      r.last_tested_at = nowIso();
+      pushAudit(t, 'studio.automation_tested', 'automation_rule');
+      saveDb(db);
+      return r as T;
+    }
     return { ok: true } as T;
   }
 

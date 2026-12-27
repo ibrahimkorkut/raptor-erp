@@ -25,7 +25,13 @@ export default function DocumentsPage() {
 
   const signDoc = useMutation({
     mutationFn: (id: string) => apiFetch(`/documents/${id}/sign`, { method: 'POST' }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['ent-docs'] }); showToast('Belge dijital olarak imzalandı (Audit log kaydedildi).'); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['ent-docs'] });
+      qc.invalidateQueries({ queryKey: ['set-audits'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-overview'] });
+      showToast('Belge dijital olarak imzalandı (Audit log kaydedildi).');
+    },
+    onError: (e: Error) => showToast(e.message, 'err'),
   });
 
   return (
@@ -54,8 +60,8 @@ export default function DocumentsPage() {
             </div>
             <div className="pt-2 border-t border-slate-100 dark:border-[#1f2b22] flex items-center justify-between">
               {d.sign_status === 'SIGNED' ? (
-                <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> İmzalandı ({formatDate(d.signed_at, locale)})
+                <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 flex-wrap">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> İmzalandı ({d.signed_by ? `${d.signed_by} · ` : ''}{formatDate(d.signed_at, locale)})
                 </div>
               ) : (
                 <Button size="sm" onClick={() => signDoc.mutate(d.id)}>

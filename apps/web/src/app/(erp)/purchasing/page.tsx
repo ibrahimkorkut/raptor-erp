@@ -47,6 +47,8 @@ export default function PurchasingPage() {
       qc.invalidateQueries({ queryKey: ['po-orders'] });
       qc.invalidateQueries({ queryKey: ['inv-products'] });
       qc.invalidateQueries({ queryKey: ['inv-stock'] });
+      qc.invalidateQueries({ queryKey: ['inv-movements'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-overview'] });
       showToast('Mal kabul tamamlandı, ağırlıklı ortalama maliyet güncellendi.');
     },
     onError: (e: Error) => showToast(e.message, 'err'),
