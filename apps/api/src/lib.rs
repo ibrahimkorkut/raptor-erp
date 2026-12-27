@@ -65,6 +65,8 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/workflows", modules::workflows::router())
         .nest("/copilot", modules::copilot::router())
         .nest("/bi", modules::bi::router())
+        .nest("/connect", modules::connect::router())
+        .nest("/industry-packs", modules::industry_packs::router())
         .nest("/dashboard", modules::dashboard::router())
         .nest("/inventory", modules::inventory::router())
         .nest("/sales", modules::sales::router())

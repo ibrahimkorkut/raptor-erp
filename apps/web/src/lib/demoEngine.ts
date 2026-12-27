@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { AuthUser } from '@raptor/shared';
 
-const STORAGE_KEY = 'raptor_pages_demo_db_v6';
+const STORAGE_KEY = 'raptor_pages_demo_db_v7';
 
 interface TenantBundle {
   user: AuthUser;
@@ -1535,6 +1535,67 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
   }
   if (cleanPath.match(/^\/bi\/reports\/[^/]+\/run$/) && method === 'POST') {
     return { report_name: 'BI Raporu', result: { domain: 'FINANCE', columns: ['invoice_no', 'party', 'total'], rows: t.invoices.slice(0, 10).map((i) => ({ invoice_no: i.invoice_no, party: i.party_name, total: i.grand_total })) } } as T;
+  }
+
+  // Phase 4: Studio 2.0, Connect, Document Versioning & Industry Packs
+  if (!anyT.studioModels) {
+    anyT.studioModels = db.activeTenantSlug === 'uludag-otomotiv' ? [{ id: 'sm-1', model_key: 'x_kalip_bakim_karti', display_name: 'Kalıp Bakım Kartı', description: 'BOSB pres kalıbı takip modeli.', fields_schema: [{ key: 'x_kalip_kodu', label: 'Kalıp Kodu', type: 'TEXT' }, { key: 'x_vurus_sayisi', label: 'Vuruş', type: 'NUMBER' }], relations: [{ field: 'x_equipment_id', target_model: 'equipment', type: 'MANY_TO_ONE' }], conditional_rules: [], is_template: true }] : [];
+  }
+  if (!anyT.studioRecords) anyT.studioRecords = {};
+  if (!anyT.studioPages) anyT.studioPages = [];
+  if (!anyT.docVersions) anyT.docVersions = {};
+  if (!anyT.installedPacks) anyT.installedPacks = [];
+  if (!anyT.connInts) anyT.connInts = [{ id: 'ci-1', category: 'E_INVOICE', provider_code: 'GIB_EFATURA', display_name: 'GİB e-Fatura / e-Arşiv', auth_type: 'OAUTH2', secret_last4: '8812', status: 'CONFIGURED', health_status: 'HEALTHY', last_checked_at: nowIso() }];
+  if (!anyT.connWhs) anyT.connWhs = [{ id: 'wh-1', name: 'OEM Sipariş Webhook', target_url: 'https://hooks.example.com/raptor-erp', events: ['sales.order.confirmed'], enabled: true }];
+  if (!anyT.connDels) anyT.connDels = [];
+
+  if (cleanPath === '/studio/models' && method === 'GET') return anyT.studioModels as T;
+  if (cleanPath === '/studio/models' && method === 'POST') {
+    const m = { id: uid('sm'), model_key: body.model_key, display_name: body.display_name, description: body.description || '', fields_schema: body.fields_schema || [], relations: body.relations || [], conditional_rules: [], is_template: false };
+    anyT.studioModels.unshift(m); saveDb(db); return m as T;
+  }
+  if (cleanPath.match(/^\/studio\/models\/[^/]+\/records$/) && method === 'GET') return (anyT.studioRecords[cleanPath.split('/')[3]] || []) as T;
+  if (cleanPath.match(/^\/studio\/models\/[^/]+\/records$/) && method === 'POST') {
+    const mid = cleanPath.split('/')[3];
+    const rec = { id: uid('sr'), model_id: mid, data: body.data || {}, created_at: nowIso() };
+    anyT.studioRecords[mid] = [rec, ...(anyT.studioRecords[mid] || [])]; saveDb(db); return rec as T;
+  }
+  if (cleanPath === '/studio/pages' && method === 'GET') return anyT.studioPages as T;
+  if (cleanPath === '/studio/pages' && method === 'POST') { const p = { id: uid('sp'), slug: body.slug, title: body.title, widgets: body.widgets || [] }; anyT.studioPages.unshift(p); saveDb(db); return p as T; }
+  if (cleanPath === '/connect/catalog' && method === 'GET') return [
+    { category: 'E_INVOICE', provider_code: 'GIB_EFATURA', display_name: 'GİB e-Fatura & e-Arşiv', auth_type: 'OAUTH2' },
+    { category: 'BANKING', provider_code: 'OPEN_BANKING_TR', display_name: 'Açık Bankacılık & MT940', auth_type: 'OAUTH2' },
+    { category: 'CARGO', provider_code: 'YURTICI_MNG_ARAS', display_name: 'Kargo & Lojistik', auth_type: 'API_KEY' },
+    { category: 'ECOMMERCE', provider_code: 'TRENDYOL_HB', display_name: 'Pazaryeri & e-Ticaret', auth_type: 'API_KEY' },
+    { category: 'PAYMENT', provider_code: 'IYZICO_PAYTR', display_name: 'Sanal POS & Ödeme', auth_type: 'API_KEY' },
+    { category: 'EMAIL', provider_code: 'SMTP_SENDGRID', display_name: 'E-Posta (SMTP / API)', auth_type: 'API_KEY' },
+    { category: 'WHATSAPP', provider_code: 'WHATSAPP_BUSINESS', display_name: 'WhatsApp Business', auth_type: 'OAUTH2' },
+  ] as T;
+  if (cleanPath === '/connect/integrations' && method === 'GET') return anyT.connInts as T;
+  if (cleanPath.match(/^\/connect\/integrations\/[^/]+\/health$/) && method === 'POST') return anyT.connInts[0] as T;
+  if (cleanPath === '/connect/webhooks' && method === 'GET') return anyT.connWhs as T;
+  if (cleanPath === '/connect/webhooks' && method === 'POST') { const w = { id: uid('wh'), name: body.name, target_url: body.target_url, events: ['*'], enabled: true }; anyT.connWhs.unshift(w); saveDb(db); return w as T; }
+  if (cleanPath.match(/^\/connect\/webhooks\/[^/]+\/test$/) && method === 'POST') { const d = { id: uid('dl'), webhook_id: cleanPath.split('/')[3], event_name: 'connect.webhook.test', status_code: 200, status: 'DELIVERED', attempts: 1, response_excerpt: 'HMAC signed', delivered_at: nowIso() }; anyT.connDels.unshift(d); saveDb(db); return d as T; }
+  if (cleanPath === '/connect/deliveries' && method === 'GET') return anyT.connDels as T;
+  if (cleanPath.match(/^\/connect\/deliveries\/[^/]+\/retry$/) && method === 'POST') { const d = anyT.connDels.find((x: any) => x.id === cleanPath.split('/')[3]); if (d) { d.attempts += 1; saveDb(db); } return d as T; }
+  if (cleanPath.match(/^\/documents\/[^/]+\/versions$/) && method === 'GET') return (anyT.docVersions[cleanPath.split('/')[2]] || []) as T;
+  if (cleanPath.match(/^\/documents\/[^/]+\/versions$/) && method === 'POST') {
+    const did = cleanPath.split('/')[2];
+    const list = anyT.docVersions[did] || [];
+    const v = { id: uid('dv'), document_id: did, version_no: list.length + 1, sha256_checksum: uid('sha256') + uid('hash'), size_bytes: 1240, notes: body.notes || 'Revizyon', uploaded_by: t.user.email, created_at: nowIso() };
+    anyT.docVersions[did] = [v, ...list]; saveDb(db); return v as T;
+  }
+  if (cleanPath === '/industry-packs' && method === 'GET') return [
+    { code: 'AUTOMOTIVE_OSB', name: 'Otomotiv Yan Sanayi (IATF 16949)', zones: 'BOSB · NOSAB · Hasanağa', description: 'PPAP, kalıp vuruş limiti ve NCR akışı.', field_keys: ['x_oem_part_no', 'x_ppap_level'], workflow_name: 'IATF NCR Eskalasyonu', installed: anyT.installedPacks.includes('AUTOMOTIVE_OSB') },
+    { code: 'TEXTILE_DOSAB', name: 'Tekstil & Boyahane', zones: 'DOSAB · Demirtaş', description: 'Boya lotu, GSM ve renk kodu.', field_keys: ['x_dye_lot', 'x_fabric_gsm'], workflow_name: 'Boya Parti Onayı', installed: anyT.installedPacks.includes('TEXTILE_DOSAB') },
+    { code: 'MACHINERY_METAL', name: 'Makine & Metal İmalat', zones: 'Kayapa · Nilüfer OSB', description: 'Çelik kalitesi, kalınlık ve fire takibi.', field_keys: ['x_steel_grade', 'x_nesting_scrap_pct'], workflow_name: 'Sac Fire Kontrolü', installed: anyT.installedPacks.includes('MACHINERY_METAL') },
+    { code: 'INEGOL_FURNITURE', name: 'İnegöl Mobilya', zones: 'İnegöl OSB', description: 'Ahşap finish ve bayi özel üretim.', field_keys: ['x_wood_finish', 'x_dealer_showroom'], workflow_name: 'Bayi Üretim Onayı', installed: anyT.installedPacks.includes('INEGOL_FURNITURE') },
+    { code: 'GENERAL_TRADE', name: 'Genel Ticaret & Dış Ticaret', zones: 'Gemlik Liman · Global', description: 'GTİP kodu, Incoterm ve gümrük.', field_keys: ['x_hs_tariff_code', 'x_incoterm'], workflow_name: 'Gümrük Hazırlık', installed: anyT.installedPacks.includes('GENERAL_TRADE') },
+  ] as T;
+  if (cleanPath.match(/^\/industry-packs\/[^/]+\/install$/) && method === 'POST') {
+    const code = cleanPath.split('/')[2];
+    if (!anyT.installedPacks.includes(code)) anyT.installedPacks.push(code);
+    saveDb(db); return { ok: true, pack_code: code } as T;
   }
 
   return [] as unknown as T;

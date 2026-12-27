@@ -1,0 +1,18 @@
+# Optional On-Premise S3-Compatible Object Storage Profile (MinIO)
+# Usage: docker compose -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.minio.yml up -d
+services:
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-raptor_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - miniodata:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+volumes:
+  miniodata:

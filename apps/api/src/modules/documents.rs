@@ -9,8 +9,9 @@ use sqlx::FromRow;
 use uuid::Uuid;
 
 use crate::{
+    crypto::sha256_hex,
     error::{ApiError, ApiResult},
-    infrastructure::db::{begin_tenant_tx, write_audit},
+    infrastructure::db::{begin_tenant_tx, write_audit, write_audit_diff},
     middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
@@ -101,8 +102,91 @@ pub async fn sign_doc(
     Ok(Json(row))
 }
 
+#[derive(Serialize, FromRow)]
+pub struct DocumentVersionDto {
+    pub id: Uuid,
+    pub document_id: Uuid,
+    pub version_no: i32,
+    pub storage_backend: String,
+    pub storage_key: String,
+    pub sha256_checksum: String,
+    pub mime_type: String,
+    pub size_bytes: i64,
+    pub notes: Option<String>,
+    pub uploaded_by: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Deserialize)]
+pub struct CreateVersionReq {
+    pub content_base64_or_text: Option<String>,
+    pub mime_type: Option<String>,
+    pub size_bytes: Option<i64>,
+    pub notes: Option<String>,
+}
+
+pub async fn list_versions(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<Vec<DocumentVersionDto>>> {
+    require_permission(&auth, "documents.read")?;
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let rows = sqlx::query_as::<_, DocumentVersionDto>(
+        "SELECT id, document_id, version_no, storage_backend, storage_key, sha256_checksum, mime_type, size_bytes, notes, uploaded_by, created_at FROM document_versions WHERE document_id = $1 ORDER BY version_no DESC",
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
+pub async fn create_version(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Path(id): Path<Uuid>,
+    Json(req): Json<CreateVersionReq>,
+) -> ApiResult<Json<DocumentVersionDto>> {
+    require_permission(&auth, "documents.write")?;
+    let payload = req.content_base64_or_text.unwrap_or_else(|| format!("doc:{id}:{}", Utc::now().timestamp()));
+    let checksum = sha256_hex(&payload);
+    let size = req.size_bytes.unwrap_or(payload.len() as i64);
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let next_ver: i32 = sqlx::query_scalar(
+        "SELECT COALESCE(MAX(version_no), 0) + 1 FROM document_versions WHERE document_id = $1",
+    )
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?;
+    let key = format!("tenants/{}/docs/{}/v{}.bin", auth.tenant_id, id, next_ver);
+    let row = sqlx::query_as::<_, DocumentVersionDto>(
+        r#"
+        INSERT INTO document_versions (tenant_id, document_id, version_no, storage_backend, storage_key, sha256_checksum, mime_type, size_bytes, notes, uploaded_by)
+        VALUES ($1, $2, $3, 'OBJECT_STORAGE', $4, $5, $6, $7, $8, $9)
+        RETURNING id, document_id, version_no, storage_backend, storage_key, sha256_checksum, mime_type, size_bytes, notes, uploaded_by, created_at
+        "#,
+    )
+    .bind(auth.tenant_id)
+    .bind(id)
+    .bind(next_ver)
+    .bind(&key)
+    .bind(&checksum)
+    .bind(req.mime_type.unwrap_or_else(|| "application/pdf".into()))
+    .bind(size)
+    .bind(req.notes.as_deref())
+    .bind(&auth.email)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    write_audit_diff(&mut tx, auth.tenant_id, Some(auth.user_id), "document.version_uploaded", "document", Some(&id.to_string()), serde_json::json!({"version_no": next_ver, "sha256": checksum}), None, None, auth.ip_address.as_deref(), auth.user_agent.as_deref()).await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(list_docs).post(create_doc))
         .route("/{id}/sign", post(sign_doc))
+        .route("/{id}/versions", get(list_versions).post(create_version))
 }

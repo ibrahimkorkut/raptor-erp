@@ -119,8 +119,16 @@ export default function SettingsPage() {
     onSuccess: (r) => { setTotpSecret(r.secret); showToast('TOTP 2FA gizli anahtarı oluşturuldu.'); },
   });
 
+  const { data: packs = [] } = useQuery({ queryKey: ['ind-packs'], queryFn: () => apiFetch<{ code: string; name: string; zones: string; description: string; field_keys: string[]; workflow_name: string; installed: boolean }[]>('/industry-packs') });
+  const installPack = useMutation({
+    mutationFn: (code: string) => apiFetch(`/industry-packs/${code}/install`, { method: 'POST' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['ind-packs'] }); qc.invalidateQueries({ queryKey: ['std-fields'] }); showToast('Sektör paketi idempotent olarak kuruldu.'); },
+    onError: (e: Error) => showToast(e.message, 'err'),
+  });
+
   const tabItems = [
     { key: 'modules', label: 'OSB & Odoo Modül Mağazası' },
+    { key: 'packs', label: 'Sektör Paketleri (5)' },
     { key: 'studio', label: 'Odoo Studio' },
     { key: 'org', label: 'Şirketler & Kullanıcılar' },
     { key: 'audit', label: 'Denetim İzi (Audit)' },
@@ -238,6 +246,32 @@ export default function SettingsPage() {
               ))}
             </div>
           </Card>
+        </div>
+      )}
+
+      {tab === 'packs' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {packs.map((p) => (
+            <Card key={p.code} className="p-5 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-white">{p.name}</div>
+                  <div className="text-[11px] font-semibold text-[#1b4327] dark:text-[#a3e635]">{p.zones}</div>
+                </div>
+                <Badge tone={p.installed ? 'green' : 'neutral'}>{p.installed ? 'KURULU' : 'HAZIR'}</Badge>
+              </div>
+              <p className="text-xs text-slate-500">{p.description}</p>
+              <div className="flex flex-wrap gap-1">
+                {p.field_keys.map((fk) => <span key={fk} className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#1a241d]">{fk}</span>)}
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-[#1f2b22]">
+                <span className="text-[11px] text-slate-500">Akış: {p.workflow_name}</span>
+                <Button size="sm" variant={p.installed ? 'secondary' : 'primary'} onClick={() => installPack.mutate(p.code)}>
+                  {p.installed ? 'Yeniden Uygula' : 'Paketi Kur'}
+                </Button>
+              </div>
+            </Card>
+          ))}
         </div>
       )}
 

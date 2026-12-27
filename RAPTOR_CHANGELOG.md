@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file following [Keep 
 
 ## [Unreleased] — v2.0.0-alpha
 
+### Phase 4 — RAPTOR Studio 2.0, RAPTOR Connect, Document Versioning & Industry Packs (Completed)
+- **Migration `0009_studio_connect_storage_packs.sql`** (applied live to Supabase): 8 new `FORCE RLS` tables (`studio_models`, `studio_records`, `studio_pages`, `connect_integrations`, `connect_webhooks`, `connect_delivery_logs`, `document_versions`, `tenant_industry_packs`), 4 RBAC permissions (`connect.*`, `packs.*`), indexes, and Bursa OSB demo seeds.
+- **`RAPTOR Studio 2.0` (`studio.rs`, `/studio`, `STD02`)**: Custom data models, relations, JSONB records with Audit 2.0 diffs, conditional rules, and custom pages.
+- **`RAPTOR Connect` (`connect.rs`, `/connect`, `CNT01`)**: 7-category integration catalog (e-Invoice, Banking, Cargo, e-Commerce, Payment, Email, WhatsApp Business), encrypted secrets (`secret_last4` only), health probes, SSRF-protected webhooks (`validate_webhook_url`), HMAC-SHA256 signing, delivery logs & retry.
+- **Document Versioning (`documents.rs`, `/documents`)**: SHA-256 checksummed monotonic version history (`v1`, `v2`, …) + optional on-prem MinIO profile (`infra/docker/docker-compose.minio.yml`).
+- **Industry Packs (`industry_packs.rs`, Settings → Sektör Paketleri)**: 5 differentiated idempotent manifests (`AUTOMOTIVE_OSB`, `TEXTILE_DOSAB`, `MACHINERY_METAL`, `INEGOL_FURNITURE`, `GENERAL_TRADE`).
+- **Verification**: `15/15` Rust unit tests + live Supabase `phase4_studio_connect_docs_packs_rls_e2e`.
+
 ### Phase 3 — RAPTOR Flow, RAPTOR Copilot & Advanced BI (Completed)
 - **Migration `0008_workflows_copilot_bi.sql`** (applied live to Supabase): 10 new `FORCE RLS` tables (`workflow_definitions`, `workflow_runs`, `workflow_step_runs`, `workflow_timers`, `ai_provider_configs`, `ai_conversations`, `ai_messages`, `ai_action_logs`, `bi_dashboards`, `bi_saved_reports`), 8 RBAC permissions, indexes, and Bursa OSB workflow/BI demo seeds.
 - **`RAPTOR Flow` (`modules/workflows.rs`, `/flows`, `FLW01`)**: Visual node DAG editor, safe condition branching (no `eval`), approval/notify/email/delay nodes, execution history & retry.

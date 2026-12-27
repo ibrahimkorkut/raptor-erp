@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use crate::{
     error::{ApiError, ApiResult},
-    infrastructure::db::{begin_tenant_tx, write_audit},
+    infrastructure::db::{begin_tenant_tx, write_audit, write_audit_diff},
     middleware::{auth::AuthContext, rbac::require_permission},
     state::AppState,
 };
@@ -169,6 +169,154 @@ pub async fn test_automation(State(state): State<AppState>, auth: AuthContext, P
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
+// --- Studio 2.0: Custom Models, Relations, Records & Pages ---
+#[derive(Serialize, FromRow)]
+pub struct StudioModelDto {
+    pub id: Uuid,
+    pub model_key: String,
+    pub display_name: String,
+    pub description: Option<String>,
+    pub fields_schema: serde_json::Value,
+    pub relations: serde_json::Value,
+    pub conditional_rules: serde_json::Value,
+    pub is_template: bool,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Deserialize)]
+pub struct CreateModelReq {
+    pub model_key: String,
+    pub display_name: String,
+    pub description: Option<String>,
+    pub fields_schema: Option<serde_json::Value>,
+    pub relations: Option<serde_json::Value>,
+    pub conditional_rules: Option<serde_json::Value>,
+}
+
+#[derive(Serialize, FromRow)]
+pub struct StudioRecordDto {
+    pub id: Uuid,
+    pub model_id: Uuid,
+    pub data: serde_json::Value,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Deserialize)]
+pub struct CreateRecordReq {
+    pub data: serde_json::Value,
+}
+
+#[derive(Serialize, FromRow)]
+pub struct StudioPageDto {
+    pub id: Uuid,
+    pub slug: String,
+    pub title: String,
+    pub widgets: serde_json::Value,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Deserialize)]
+pub struct CreatePageReq {
+    pub slug: String,
+    pub title: String,
+    pub widgets: Option<serde_json::Value>,
+}
+
+pub async fn list_models(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<StudioModelDto>>> {
+    require_permission(&auth, "studio.read")?;
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let rows = sqlx::query_as::<_, StudioModelDto>(
+        "SELECT id, model_key, display_name, description, fields_schema, relations, conditional_rules, is_template, created_at FROM studio_models ORDER BY created_at DESC",
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
+pub async fn create_model(State(state): State<AppState>, auth: AuthContext, Json(req): Json<CreateModelReq>) -> ApiResult<Json<StudioModelDto>> {
+    require_permission(&auth, "studio.write")?;
+    let key = validate_field_key(&req.model_key).map_err(ApiError::BadRequest)?;
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let row = sqlx::query_as::<_, StudioModelDto>(
+        r#"
+        INSERT INTO studio_models (tenant_id, model_key, display_name, description, fields_schema, relations, conditional_rules)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        RETURNING id, model_key, display_name, description, fields_schema, relations, conditional_rules, is_template, created_at
+        "#,
+    )
+    .bind(auth.tenant_id)
+    .bind(&key)
+    .bind(req.display_name.trim())
+    .bind(req.description)
+    .bind(req.fields_schema.unwrap_or_else(|| serde_json::json!([])))
+    .bind(req.relations.unwrap_or_else(|| serde_json::json!([])))
+    .bind(req.conditional_rules.unwrap_or_else(|| serde_json::json!([])))
+    .fetch_one(&mut *tx)
+    .await?;
+    write_audit_diff(&mut tx, auth.tenant_id, Some(auth.user_id), "studio.model_created", "studio_model", Some(&row.id.to_string()), serde_json::json!({"model_key": key}), None, None, auth.ip_address.as_deref(), auth.user_agent.as_deref()).await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+pub async fn list_records(State(state): State<AppState>, auth: AuthContext, Path(model_id): Path<Uuid>) -> ApiResult<Json<Vec<StudioRecordDto>>> {
+    require_permission(&auth, "studio.read")?;
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let rows = sqlx::query_as::<_, StudioRecordDto>(
+        "SELECT id, model_id, data, created_at FROM studio_records WHERE model_id = $1 ORDER BY created_at DESC LIMIT 100",
+    )
+    .bind(model_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
+pub async fn create_record(State(state): State<AppState>, auth: AuthContext, Path(model_id): Path<Uuid>, Json(req): Json<CreateRecordReq>) -> ApiResult<Json<StudioRecordDto>> {
+    require_permission(&auth, "studio.write")?;
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let row = sqlx::query_as::<_, StudioRecordDto>(
+        "INSERT INTO studio_records (tenant_id, model_id, data, created_by) VALUES ($1, $2, $3, $4) RETURNING id, model_id, data, created_at",
+    )
+    .bind(auth.tenant_id)
+    .bind(model_id)
+    .bind(&req.data)
+    .bind(auth.user_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    write_audit_diff(&mut tx, auth.tenant_id, Some(auth.user_id), "studio.record_created", "studio_record", Some(&row.id.to_string()), serde_json::json!({"model_id": model_id}), None, Some(req.data), auth.ip_address.as_deref(), auth.user_agent.as_deref()).await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+pub async fn list_pages(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<StudioPageDto>>> {
+    require_permission(&auth, "studio.read")?;
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let rows = sqlx::query_as::<_, StudioPageDto>(
+        "SELECT id, slug, title, widgets, created_at FROM studio_pages ORDER BY created_at DESC",
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
+pub async fn create_page(State(state): State<AppState>, auth: AuthContext, Json(req): Json<CreatePageReq>) -> ApiResult<Json<StudioPageDto>> {
+    require_permission(&auth, "studio.write")?;
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let row = sqlx::query_as::<_, StudioPageDto>(
+        "INSERT INTO studio_pages (tenant_id, slug, title, widgets) VALUES ($1, $2, $3, $4) RETURNING id, slug, title, widgets, created_at",
+    )
+    .bind(auth.tenant_id)
+    .bind(req.slug.trim().to_lowercase())
+    .bind(req.title.trim())
+    .bind(req.widgets.unwrap_or_else(|| serde_json::json!([])))
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/fields", get(list_fields).post(create_field))
@@ -176,4 +324,7 @@ pub fn router() -> Router<AppState> {
         .route("/automations", get(list_automations).post(create_automation))
         .route("/automations/{id}", patch(toggle_automation))
         .route("/automations/{id}/test", post(test_automation))
+        .route("/models", get(list_models).post(create_model))
+        .route("/models/{id}/records", get(list_records).post(create_record))
+        .route("/pages", get(list_pages).post(create_page))
 }

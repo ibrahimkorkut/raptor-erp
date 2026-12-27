@@ -43,6 +43,7 @@ import {
   HelpCircle,
   CheckSquare,
   Sparkles,
+  Wand2,
 } from 'lucide-react';
 import { RaptorPixelHead } from '@/components/brand/RaptorPixelHead';
 import { CommandPalette } from './CommandPalette';
@@ -88,6 +89,8 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'hr', href: '/hr', labelKey: 'nav.hr', icon: UserCheck, tcode: 'HR01' },
   { key: 'reports', href: '/reports', labelKey: 'nav.reports', icon: BarChart3, tcode: 'RPT01' },
   { key: 'integrations', href: '/integrations', labelKey: 'nav.integrations', icon: PlugZap, tcode: 'INT01' },
+  { key: 'connect', href: '/connect', labelKey: 'nav.connect', icon: PlugZap, tcode: 'CNT01' },
+  { key: 'studio', href: '/studio', labelKey: 'nav.studio', icon: Wand2, tcode: 'STD02' },
   { key: 'settings', href: '/settings', labelKey: 'nav.settings', icon: Settings, tcode: 'ADM01' },
 ];
 
