@@ -1,0 +1,74 @@
+# RAPTOR ERP — Changelog
+
+All notable changes to this project are documented in this file following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+---
+
+## [Unreleased] — v2.0.0-alpha (Phase 1: Audit & Architecture)
+
+### Added
+- Completed full code-level repository audit (`RAPTOR_ERP_AUDIT.md`): 31 Rust modules, 71 SQL tables (6 migrations), 27 Next.js routes, Expo mobile app, Docker/Nginx infra, live test baseline (`8/8` Rust unit, `0` TS errors).
+- Created 6-phase enterprise roadmap (`RAPTOR_ERP_ROADMAP.md`) covering Security Hardening, Audit 2.0, Approvals, Global Search, Notifications, `RAPTOR Flow`, `RAPTOR Copilot`, Advanced BI, `RAPTOR Studio 2.0`, `RAPTOR Connect`, Industry Packs, MES/OEE/Predictive/Planning/Traceability, and Production Readiness.
+- Created target system architecture (`RAPTOR_ARCHITECTURE.md`), security architecture & remediation matrix (`RAPTOR_SECURITY.md`), and verified API documentation (`RAPTOR_API_DOCUMENTATION.md`).
+
+### Identified (Scheduled for Phase 2 Remediation)
+- **SEC-01 (CRITICAL)**: TOTP 2FA not enforced inside `auth::login`.
+- **SEC-02 (CRITICAL)**: Docker Compose connects as superuser `postgres` (`BYPASSRLS`) with `DB_USE_SET_LOCAL_ROLE=false`.
+- **SEC-03 (HIGH)**: Missing backend `require_permission` checks on 8 modules + 3 HR sub-modules.
+- **SEC-04 (HIGH)**: Hardcoded dev JWT secret fallback when `ENVIRONMENT=production`.
+- **SEC-05 (HIGH)**: API keys generated in `integrations` cannot authenticate via `AuthContext`.
+- **DB Debt**: Only 5 secondary indexes across 71 tables; duplicate `attendance_logs`/`hr_attendances`; unused `notifications`/`job_positions`/`product_categories`; OpenAPI covers only 3 endpoints.
+
+---
+
+## [1.4.0] — 2026-12-27 (`195748a` → `13878fc`)
+
+### Changed
+- Removed all internal tech-stack disclosures from public web UI / login screen (enterprise Bursa value messaging & slogan added).
+- Refreshed all GitHub screenshots (`15` live captures incl. Product Tour, 24-module App Launcher, Discuss, B2B e-Commerce, BI Spreadsheet, and `375px` mobile responsive view).
+- Updated `README.md` and `docs/TEST_REPORT.md` to reflect 24 modules, 26 T-Codes, and `32/32` (`100%`) TestSprite AI QA.
+
+---
+
+## [1.3.0] — 2026-12-27 (`a5783db`, `86cf398`)
+
+### Fixed (TestSprite AI QA — `23/32` → `32/32` / `100% Pass Rate`)
+- Fixed multi-tenant isolation leak in static demo engine (`demoEngine.ts` v4) for `ipekyolu-tekstil`.
+- Fixed Documents E-Sign URL segment parsing so signed state persists.
+- Added shared `adjustStock` helper synchronizing PO receive, Work Order completion, and POS checkout with stock balances & movement ledger.
+- Added automatic double-entry journal posting on invoice issue/payment and Trial Balance totals row.
+- Added POS cash-tendered validation and full receipt line items.
+- Invalidated `['dashboard-overview']` cache after TCMB FX sync; fixed CRM EUR→TRY FX conversion; persisted Studio automation `Test edildi` badge.
+
+---
+
+## [1.2.0] — 2026-12-27 (`ac897bc`, `a29da79`, `dfdccb1`, `a8ce001`)
+
+### Added
+- Migration `0006_odoo_community_expansion.sql` (13 new `FORCE RLS` tables).
+- 6 new modules: Discuss (`DIS01`), Calendar (`CAL01`), Marketing/Loyalty/Surveys (`MKT01`), Repairs/RMA & Subcontracting (`RPR01`), Events & eLearning (`EVT01`), B2B e-Commerce & Portal (`ECO01`).
+- Expanded HR (`Expenses`, `Attendance`, `Recruitment ATS`) and Reports (`Odoo BI Spreadsheet` with live `=SUM`/`=AVG`).
+- Interactive 8-step bilingual first-login **Product Tour** (`Devam`/`Geri`/`Atla` + topbar `?` replay).
+
+### Fixed
+- Full responsive overhaul (`twMerge`, off-canvas `<1024px` drawer, single-line topbar, scrollable tabs, responsive modals, horizontal CRM Kanban, compact Recharts `K/M` axis) — `26 routes × 4 viewports`, `0` overflow issues.
+
+---
+
+## [1.1.0] — 2026-12-27
+
+### Added
+- Migration `0005_odoo_enterprise_suite.sql` (15 `FORCE RLS` tables).
+- Odoo Enterprise Suite modules: App Launcher (`APP01`), POS (`POS01`), Projects & Timesheets (`PRJ01`), Helpdesk SLA (`HLP01`), Maintenance & Fleet (`MNT01`), Quality IATF (`QLT01`), Documents & E-Sign (`DOC01`), Odoo Studio (`STD01`), and shared `OdooChatter`.
+
+---
+
+## [1.0.0] — 2026-12-27
+
+### Added
+- Initial **RAPTOR ERP** monorepo (`apps/api`, `apps/web`, `apps/mobile`, `packages/shared`, `infra/docker`, `infra/nginx`).
+- Migrations `0001`–`0004` (Foundation/SaaS, Core ERP, Finance/CRM/HR/Manufacturing, Double-Lock `FORCE RLS` policies + `raptor_app`).
+- Rust Axum 0.8 + SQLx 0.8 API with Argon2id, JWT rotation, TOTP setup, TDHP accounting, GİB UBL-TR 1.2 XML, TCMB FX sync, Redis & RabbitMQ dual-mode adapters.
+- Next.js 15 web frontend with Raptor Signature UI (Light + Graphite Dark) and `⌘K` SAP T-Code command palette.
+- Expo React Native mobile companion prototype.
+- Initial live deployment to GitHub Pages and Supabase PostgreSQL.
