@@ -1336,8 +1336,8 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
   }
   if (!anyT.notifications) {
     anyT.notifications = [
-      { id: uid('ntf'), user_id: null, title: 'Onay Bekleyen Talep', body: db.activeTenantSlug === 'uludag-otomotiv' ? 'PO-2026-014 onayınızı bekliyor.' : 'Bekleyen kritik uyarı yok.', severity: 'WARNING', read_at: null, created_at: nowIso() },
-      { id: uid('ntf'), user_id: null, title: 'Kurumsal Güvenlik 2.0', body: 'Audit 2.0 değişmezlik kilidi ve çok kademeli onay merkezi etkin.', severity: 'INFO', read_at: null, created_at: nowIso() },
+      { id: uid('ntf'), user_id: null, title: 'Onay Bekleyen Talep', body: db.activeTenantSlug === 'uludag-otomotiv' ? 'PO-2026-014 onayınızı bekliyor.' : 'Bekleyen kritik uyarı yok.', severity: 'WARNING', link: db.activeTenantSlug === 'uludag-otomotiv' ? '/approvals?id=apr-1' : '/approvals', read_at: null, created_at: nowIso() },
+      { id: uid('ntf'), user_id: null, title: 'Kurumsal Güvenlik 2.0', body: 'Audit 2.0 değişmezlik kilidi ve çok kademeli onay merkezi etkin.', severity: 'INFO', link: '/settings', read_at: null, created_at: nowIso() },
     ];
   }
   if (!anyT.sessions) {
@@ -1366,7 +1366,7 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
       steps: [{ id: uid('stp'), level: 1, approver_role: matched?.steps?.[0]?.role || 'MANAGER', approver_name: null, decision: 'PENDING', comment: null, decided_at: null }],
     };
     anyT.approvalRequests.unshift(reqObj);
-    anyT.notifications.unshift({ id: uid('ntf'), user_id: null, title: `Yeni Onay: ${reqObj.entity_ref}`, body: reqObj.title, severity: 'WARNING', read_at: null, created_at: nowIso() });
+    anyT.notifications.unshift({ id: uid('ntf'), user_id: null, title: `Yeni Onay: ${reqObj.entity_ref}`, body: reqObj.title, severity: 'WARNING', link: `/approvals?id=${reqObj.id}`, read_at: null, created_at: nowIso() });
     saveDb(db);
     return reqObj as T;
   }

@@ -395,7 +395,7 @@ pub async fn ingest_sensor(
 
     if risk >= 80 {
         sqlx::query(
-            "INSERT INTO notifications (tenant_id, user_id, title, body, severity) VALUES ($1, NULL, $2, $3, 'WARNING')",
+            "INSERT INTO notifications (tenant_id, user_id, title, body, severity, link) VALUES ($1, NULL, $2, $3, 'WARNING', '/industrial?tab=predictive')",
         )
         .bind(auth.tenant_id)
         .bind(format!("Kestirimci Bakım Uyarısı: {}", row.equipment_name))

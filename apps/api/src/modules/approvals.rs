@@ -316,11 +316,12 @@ pub async fn create_request(
     .await?;
 
     sqlx::query(
-        "INSERT INTO notifications (tenant_id, user_id, title, body, severity) VALUES ($1, NULL, $2, $3, 'WARNING')",
+        "INSERT INTO notifications (tenant_id, user_id, title, body, severity, link) VALUES ($1, NULL, $2, $3, 'WARNING', $4)",
     )
     .bind(auth.tenant_id)
     .bind(format!("Yeni Onay Talebi: {}", row.entity_ref))
     .bind(format!("{} — {} {} (Seviye 1/{})", row.title, row.amount, row.currency, row.total_levels))
+    .bind(format!("/approvals?id={}", row.id))
     .execute(&mut *tx)
     .await?;
 
@@ -429,11 +430,12 @@ pub async fn decide_request(
         .await?;
 
         sqlx::query(
-            "INSERT INTO notifications (tenant_id, user_id, title, body, severity) VALUES ($1, NULL, $2, $3, 'INFO')",
+            "INSERT INTO notifications (tenant_id, user_id, title, body, severity, link) VALUES ($1, NULL, $2, $3, 'INFO', $4)",
         )
         .bind(auth.tenant_id)
         .bind(format!("Sonraki Onay Adımı: {}", current.entity_ref))
         .bind(format!("{} — Seviye {}/{} ({}) onayına geçti.", current.title, next_level, current.total_levels, next_role))
+        .bind(format!("/approvals?id={}", id))
         .execute(&mut *tx)
         .await?;
 
@@ -464,12 +466,13 @@ pub async fn decide_request(
     if finalized {
         let sev = if new_status == "APPROVED" { "INFO" } else { "WARNING" };
         sqlx::query(
-            "INSERT INTO notifications (tenant_id, user_id, title, body, severity) VALUES ($1, NULL, $2, $3, $4)",
+            "INSERT INTO notifications (tenant_id, user_id, title, body, severity, link) VALUES ($1, NULL, $2, $3, $4, $5)",
         )
         .bind(auth.tenant_id)
         .bind(format!("Onay Sonucu ({}): {}", new_status, updated.entity_ref))
         .bind(format!("{} talebi {} tarafından sonuçlandırıldı.", updated.title, auth.email))
         .bind(sev)
+        .bind(format!("/approvals?id={}", id))
         .execute(&mut *tx)
         .await?;
     }

@@ -412,7 +412,7 @@ pub async fn confirm_action(
         let title = params.get("title").and_then(Value::as_str).unwrap_or("Kritik Stok Bildirimi");
         let body = params.get("body").and_then(Value::as_str).unwrap_or("Düşük stok uyarısı.");
         sqlx::query(
-            "INSERT INTO notifications (tenant_id, user_id, title, body, severity) VALUES ($1, NULL, $2, $3, 'WARNING')",
+            "INSERT INTO notifications (tenant_id, user_id, title, body, severity, link) VALUES ($1, NULL, $2, $3, 'WARNING', '/inventory')",
         )
         .bind(auth.tenant_id)
         .bind(title)

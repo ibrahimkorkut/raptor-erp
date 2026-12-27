@@ -181,7 +181,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { data: notifFeed } = useQuery({
     queryKey: ['notifications-feed'],
     queryFn: () =>
-      apiFetch<{ items: { id: string; title: string; body: string; severity: string; read_at: string | null }[]; unread_count: number }>('/notifications'),
+      apiFetch<{ items: { id: string; title: string; body: string; severity: string; link?: string | null; read_at: string | null }[]; unread_count: number }>('/notifications'),
     enabled: !!user,
     refetchInterval: 30000,
   });
@@ -617,13 +617,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           key={n.id}
                           onClick={() => {
                             if (!n.read_at) markNotifRead.mutate(n.id);
-                            const href = resolveNotificationLink(n.title, n.body);
+                            const href = n.link || resolveNotificationLink(n.title, n.body);
                             if (href) {
                               setNotifOpen(false);
                               router.push(href);
                             }
                           }}
-                          title={resolveNotificationLink(n.title, n.body) ? 'İlgili sayfaya git' : undefined}
+                          title={n.link || resolveNotificationLink(n.title, n.body) ? 'İlgili sayfaya git' : undefined}
                           className={`w-full text-left p-2 rounded-xl border transition ${
                             n.read_at
                               ? 'bg-slate-50/50 dark:bg-[#0e140f] border-slate-100 dark:border-[#1f2b22] opacity-70'

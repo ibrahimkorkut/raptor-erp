@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, XCircle, Clock, GitPullRequest, Plus, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
@@ -50,6 +50,15 @@ export default function ApprovalsPage() {
   const qc = useQueryClient();
   const { locale, showToast } = useRaptor();
   const [tab, setTab] = useState('pending');
+  const [focusId, setFocusId] = useState<string | null>(null);
+  useEffect(() => {
+    setFocusId(new URLSearchParams(window.location.search).get('id'));
+  }, []);
+  useEffect(() => {
+    if (!focusId) return;
+    const el = document.getElementById(`apr-${focusId}`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focusId, tab]);
   const [commentMap, setCommentMap] = useState<Record<string, string>>({});
   const [newReqOpen, setNewReqOpen] = useState(false);
   const [newChainOpen, setNewChainOpen] = useState(false);
@@ -190,7 +199,7 @@ export default function ApprovalsPage() {
             <Card className="p-8 text-center text-sm text-slate-500">Tüm onay talepleri sonuçlandırıldı.</Card>
           ) : (
             pending.map((r) => (
-              <Card key={r.id} className="p-4 sm:p-5 space-y-3">
+              <Card key={r.id} id={`apr-${r.id}`} className={`p-4 sm:p-5 space-y-3 ${focusId === r.id ? 'ring-2 ring-[#84cc16]' : ''}`}>
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

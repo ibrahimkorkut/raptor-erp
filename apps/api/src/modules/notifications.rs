@@ -22,6 +22,7 @@ pub struct NotificationDto {
     pub title: String,
     pub body: String,
     pub severity: String,
+    pub link: Option<String>,
     pub read_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
 }
@@ -38,6 +39,17 @@ pub struct CreateNotificationReq {
     pub title: String,
     pub body: String,
     pub severity: Option<String>,
+    pub link: Option<String>,
+}
+
+/// Only same-app absolute paths are allowed (blocks open-redirect / javascript: links).
+pub fn sanitize_link(link: Option<&str>) -> Option<String> {
+    let l = link?.trim();
+    if l.starts_with('/') && !l.starts_with("//") && !l.contains('\\') && l.len() <= 300 {
+        Some(l.to_string())
+    } else {
+        None
+    }
 }
 
 pub async fn list_notifications(
@@ -48,7 +60,7 @@ pub async fn list_notifications(
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let items = sqlx::query_as::<_, NotificationDto>(
         r#"
-        SELECT id, user_id, title, body, severity, read_at, created_at
+        SELECT id, user_id, title, body, severity, link, read_at, created_at
         FROM notifications
         WHERE user_id IS NULL OR user_id = $1
         ORDER BY created_at DESC
@@ -118,9 +130,9 @@ pub async fn create_notification(
     let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
     let row = sqlx::query_as::<_, NotificationDto>(
         r#"
-        INSERT INTO notifications (tenant_id, user_id, title, body, severity)
-        VALUES ($1, $2, $3, $4, $5)
-        RETURNING id, user_id, title, body, severity, read_at, created_at
+        INSERT INTO notifications (tenant_id, user_id, title, body, severity, link)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING id, user_id, title, body, severity, link, read_at, created_at
         "#,
     )
     .bind(auth.tenant_id)
@@ -128,6 +140,7 @@ pub async fn create_notification(
     .bind(req.title.trim())
     .bind(req.body.trim())
     .bind(&severity)
+    .bind(sanitize_link(req.link.as_deref()))
     .fetch_one(&mut *tx)
     .await?;
     tx.commit().await?;

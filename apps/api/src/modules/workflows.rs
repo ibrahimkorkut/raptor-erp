@@ -360,7 +360,7 @@ async fn execute_dag(
                     .await?;
                 } else {
                     sqlx::query(
-                        "INSERT INTO notifications (tenant_id, user_id, title, body, severity) VALUES ($1, NULL, $2, $3, 'INFO')",
+                        "INSERT INTO notifications (tenant_id, user_id, title, body, severity, link) VALUES ($1, NULL, $2, $3, 'INFO', '/flows')",
                     )
                     .bind(auth.tenant_id)
                     .bind(title)

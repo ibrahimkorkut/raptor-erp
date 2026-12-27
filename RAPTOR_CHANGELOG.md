@@ -108,3 +108,4 @@ All notable changes to this project are documented in this file following [Keep 
 - Next.js 15 web frontend with Raptor Signature UI (Light + Graphite Dark) and `⌘K` SAP T-Code command palette.
 - Expo React Native mobile companion prototype.
 - Initial live deployment to GitHub Pages and Supabase PostgreSQL.
+

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Gauge, Cpu, CalendarRange, QrCode, AlertTriangle, ArrowRight, Search } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -20,6 +20,10 @@ export default function IndustrialPage() {
   const qc = useQueryClient();
   const { locale, currency, showToast } = useRaptor();
   const [tab, setTab] = useState('mes');
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('tab');
+    if (t && ['mes', 'oee', 'predictive', 'planning', 'traceability'].includes(t)) setTab(t);
+  }, []);
   const [lotQuery, setLotQuery] = useState('LOT-WO-401');
   const [sensorForm, setSensorForm] = useState({ equipment_name: 'BOSB-PRES-01', metric_name: 'vibration_mm_s', metric_value: '9.4', threshold_high: '8.0' });
 

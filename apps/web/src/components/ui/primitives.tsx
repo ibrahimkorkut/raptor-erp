@@ -44,12 +44,15 @@ export function Button({
 export function Card({
   children,
   className,
+  id,
 }: {
   children: React.ReactNode;
   className?: string;
+  id?: string;
 }) {
   return (
     <div
+      id={id}
       className={cn(
         'bg-white dark:bg-[#131a15] border border-slate-200/80 dark:border-[#1f2b22] rounded-2xl shadow-sm',
         className
