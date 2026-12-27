@@ -6,6 +6,7 @@ import { Plus, Play, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useRaptor } from '@/lib/store';
+import { OdooChatterButton } from '@/components/odoo/OdooChatter';
 import { Badge, Button, Card, Input, Modal, PageHeader, Select, Tabs, statusTone } from '@/components/ui/primitives';
 
 interface Bom { id: string; code: string; product_name: string; version: string; industry_profile: string; component_count: number }
@@ -46,7 +47,12 @@ export default function ManufacturingPage() {
       <PageHeader
         title="Üretim & MRP / BOM (Bursa OSB)"
         subtitle="BOSB / DOSAB / İnegöl uyumlu ürün ağaçları, iş emirleri, lot izlenebilirliği ve otomatik mamul girişi."
-        actions={<Button onClick={() => setModal(true)}><Plus className="w-3.5 h-3.5" /> İş Emri Aç</Button>}
+        actions={
+          <>
+            <OdooChatterButton entityType="work_order" />
+            <Button onClick={() => setModal(true)}><Plus className="w-3.5 h-3.5" /> İş Emri Aç</Button>
+          </>
+        }
       />
 
       <Tabs active={tab} onChange={setTab} items={[

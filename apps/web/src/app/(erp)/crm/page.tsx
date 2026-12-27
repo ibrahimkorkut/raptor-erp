@@ -6,6 +6,7 @@ import { Plus, ChevronRight } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { useRaptor } from '@/lib/store';
+import { OdooChatterButton } from '@/components/odoo/OdooChatter';
 import { Badge, Button, Card, Input, Modal, PageHeader, Tabs, statusTone } from '@/components/ui/primitives';
 
 interface Opp { id: string; title: string; party_name: string; stage: string; expected_value: string; currency: string; probability: number }
@@ -53,6 +54,7 @@ export default function CrmPage() {
         subtitle="Bursa OSB B2B fırsatları, Kanban pipeline yönetimi, adaylar ve görüşme takibi."
         actions={
           <>
+            <OdooChatterButton entityType="crm_opportunity" />
             <Button variant="secondary" onClick={() => setLeadModal(true)}><Plus className="w-3.5 h-3.5" /> Aday Ekle</Button>
             <Button onClick={() => setOppModal(true)}><Plus className="w-3.5 h-3.5" /> Yeni Fırsat</Button>
           </>

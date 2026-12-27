@@ -36,8 +36,81 @@ async fn main() -> anyhow::Result<()> {
 
     seed_uludag(&pool, config.db_use_set_local_role).await?;
     seed_ipekyolu(&pool, config.db_use_set_local_role).await?;
+    seed_odoo_suite_for_tenants(&pool, config.db_use_set_local_role).await?;
 
     println!("RAPTOR ERP Bursa demo seed completed cleanly.");
+    Ok(())
+}
+
+async fn seed_odoo_suite_for_tenants(pool: &sqlx::PgPool, use_local_role: bool) -> anyhow::Result<()> {
+    let tid_u: Option<Uuid> = sqlx::query_scalar("SELECT tenant_id FROM public.lookup_user_for_login('uludag-otomotiv', 'admin@uludagoto.com.tr')")
+        .fetch_optional(pool).await?;
+    let tid_i: Option<Uuid> = sqlx::query_scalar("SELECT tenant_id FROM public.lookup_user_for_login('ipekyolu-tekstil', 'admin@ipekyolutekstil.com.tr')")
+        .fetch_optional(pool).await?;
+
+    for (tid_opt, is_uludag) in [(tid_u, true), (tid_i, false)] {
+        let Some(tid) = tid_opt else { continue; };
+        let mut tx = begin_tenant_tx(pool, tid, use_local_role).await?;
+
+        // Grant all new Odoo permissions to ADMIN role
+        sqlx::query(
+            "INSERT INTO role_permissions (tenant_id, role_id, permission_id) SELECT $1, r.id, p.id FROM roles r CROSS JOIN permissions p WHERE r.code='ADMIN' AND p.key <> 'admin.tenants' ON CONFLICT DO NOTHING",
+        )
+        .bind(tid).execute(&mut *tx).await?;
+
+        for mkey in ["pos", "projects", "helpdesk", "maintenance", "quality", "documents", "studio"] {
+            sqlx::query("INSERT INTO tenant_modules (tenant_id, module_key, enabled) VALUES ($1, $2, TRUE) ON CONFLICT (tenant_id, module_key) DO NOTHING")
+                .bind(tid).bind(mkey).execute(&mut *tx).await?;
+        }
+
+        let existing_proj: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM projects").fetch_one(&mut *tx).await?;
+        if existing_proj > 0 {
+            tx.commit().await?;
+            continue;
+        }
+
+        if is_uludag {
+            let prj = Uuid::new_v4();
+            sqlx::query("INSERT INTO projects (id, tenant_id, code, name, customer_name, manager_name, budget, deadline) VALUES ($1,$2,'PRJ-EV27','EV Batarya Muhafaza Kalıp Projesi','Marmara OEM Araç Montaj A.Ş.','Ahmet Yılmaz',1850000,'2027-03-15')")
+                .bind(prj).bind(tid).execute(&mut *tx).await?;
+            let t1 = Uuid::new_v4();
+            sqlx::query("INSERT INTO project_tasks (id, tenant_id, project_id, title, assignee_name, stage, priority, planned_hours, logged_hours) VALUES ($1,$2,$3,'3D CAD Kalıp Akış Simülasyonu','Mehmet Aydın','IN_PROGRESS','HIGH',24,14),($4,$2,$3,'IATF 16949 PPAP Dokümantasyonu','Zeynep Çelik','REVIEW','URGENT',16,12),($5,$2,$3,'T1 İlk Deneme Baskısı (BOSB-PRES-02)','Emre Koç','BACKLOG','MEDIUM',12,0),($6,$2,$3,'Hammadde ST37 Sac Tedarik Onayı','Ahmet Yılmaz','DONE','LOW',6,6)")
+                .bind(t1).bind(tid).bind(prj).bind(Uuid::new_v4()).bind(Uuid::new_v4()).bind(Uuid::new_v4()).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO timesheets (tenant_id, project_id, task_id, employee_name, hours, description) VALUES ($1,$2,$3,'Mehmet Aydın',6.5,'Sonlu elemanlar akış ve gerilme analizi')")
+                .bind(tid).bind(prj).bind(t1).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO helpdesk_tickets (tenant_id, ticket_no, subject, customer_name, category, priority, stage, sla_deadline, assignee_name) VALUES ($1,'HD-BOSB01','Şasi Braketi yüzey pürüzlülük raporu talebi','Marmara OEM Araç Montaj A.Ş.','QUALITY','HIGH','IN_PROGRESS',NOW() + INTERVAL '8 hours','Zeynep Çelik'),($1,'HD-BOSB02','Gemlik e-İrsaliye barkod okuma senkronu','RheinAuto Zulieferer GmbH','TECHNICAL','URGENT','NEW',NOW() + INTERVAL '3 hours','Ahmet Yılmaz'),($1,'HD-BOSB03','Yıllık çerçeve sözleşme revizyonu','Nilüfer Otomotiv Sistemleri Ltd.','BILLING','MEDIUM','WAITING_CUSTOMER',NOW() + INTERVAL '24 hours','Emre Koç')")
+                .bind(tid).execute(&mut *tx).await?;
+            let eq1 = Uuid::new_v4();
+            sqlx::query("INSERT INTO equipment (id, tenant_id, code, name, category, serial_no, work_center, health_score, next_service_date, status) VALUES ($1,$2,'EQ-PRS02','800 Ton Hidrolik Eksantrik Pres','PRESS','SN-BOSB-8821','BOSB-PRES-02',92,'2027-01-20','OPERATIONAL'),($3,$2,'EQ-CNC01','5 Eksen CNC Dik İşleme Merkezi','CNC','SN-BOSB-4410','BOSB-CNC-01',68,'2026-12-30','MAINTENANCE')")
+                .bind(eq1).bind(tid).bind(Uuid::new_v4()).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO maintenance_requests (tenant_id, req_no, equipment_id, title, maintenance_type, priority, stage, technician_name, scheduled_date) VALUES ($1,'MNT-101',$2,'Hidrolik yağ basıncı periyodik kontrolü','PREVENTIVE','MEDIUM','NEW','Mehmet Aydın','2026-12-30'),($1,'MNT-102',$2,'Spindle rulman titreşim kalibrasyonu','CORRECTIVE','HIGH','IN_PROGRESS','Emre Koç','2026-12-27')")
+                .bind(tid).bind(eq1).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO fleet_vehicles (tenant_id, plate_no, model, driver_name, vehicle_type, odometer_km, status, next_inspection_date) VALUES ($1,'16 BOS 401','Mercedes Actros 1848 (Gemlik Liman Hattı)','Kemal Kaya','TIR',184200,'ACTIVE','2027-06-15'),($1,'16 ULD 208','Ford Transit Cargo (OSB Dağıtım)','Hasan Öztürk','VAN',76500,'ACTIVE','2027-03-22')")
+                .bind(tid).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO quality_checks (tenant_id, check_no, product_name, lot_number, control_point, measured_value, tolerance, result, inspector_name) VALUES ($1,'QC-2601','Şasi Ön Bağlantı Braketi (Tier-1)','LOT-26-BRK41','Delik Ekseni CMM Ölçümü','12.02 mm','12.00 ± 0.05 mm','PASS','Zeynep Çelik'),($1,'QC-2602','Süspansiyon Salıncak Kolu Sol','LOT-26-AKS11','Kaynak Nüfuziyet Testi','2.8 mm','>= 3.0 mm','FAIL','Zeynep Çelik'),($1,'QC-2603','Alüminyum Döküm Motor Gövdesi','LOT-26-GVN09','Sızdırmazlık Basınç Testi','6.0 bar','6.0 bar / 60s','PENDING','Zeynep Çelik')")
+                .bind(tid).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO quality_alerts (tenant_id, alert_no, title, product_name, severity, stage, root_cause) VALUES ($1,'NCR-2601','Kaynak robotu tel besleme sapması','Süspansiyon Salıncak Kolu Sol','CRITICAL','INVESTIGATION','Gaz nozulu aşınması')")
+                .bind(tid).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO enterprise_documents (tenant_id, folder, title, doc_type, owner_name, tags, sign_status, file_size_kb) VALUES ($1,'Sözleşmeler','2027 Marmara OEM Çerçeve Tedarik Sözleşmesi','PDF','admin@uludagoto.com.tr',ARRAY['OEM','Hukuk'],'SENT',1420),($1,'IATF Kalite','IATF 16949 İç Tetkik Raporu Q4-2026','PDF','z.celik@uludagoto.com.tr',ARRAY['IATF','Denetim'],'SIGNED',890),($1,'Gümrük / ATR','RheinAuto Stuttgart ATR.1 İhracat Belgesi','PDF','e.koc@uludagoto.com.tr',ARRAY['Gemlik','İhracat'],'DRAFT',310)")
+                .bind(tid).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO studio_custom_fields (tenant_id, model_name, field_key, label, field_type, required) VALUES ($1,'product','x_oem_part_no','OEM Parça Kodu','TEXT',FALSE),($1,'sales_order','x_edi_ref','EDI Referans No','TEXT',FALSE),($1,'work_order','x_mold_cavity','Kalıp Göz Sayısı','NUMBER',FALSE)")
+                .bind(tid).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO automation_rules (tenant_id, name, trigger_event, action_type, enabled, run_count) VALUES ($1,'Kritik Stok → Satınalma Taslağı','inventory.low_stock','CREATE_PURCHASE_REQUEST',TRUE,14),($1,'Fatura Kesilince → RabbitMQ & Bildirim','finance.invoice.issued','PUBLISH_WEBHOOK',TRUE,38),($1,'QC Fail → Otomatik NCR Uyarısı','quality.check.failed','CREATE_QUALITY_ALERT',TRUE,5)")
+                .bind(tid).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO chatter_messages (tenant_id, entity_type, entity_id, author_name, message_type, body) VALUES ($1,'sales_order','global','Ahmet Yılmaz (Genel Müdür)','COMMENT','Q4 OEM sevkiyat takvimi Gemlik liman planıyla senkronize edildi.'),($1,'sales_order','global','Zeynep Çelik','INTERNAL_NOTE','IATF 16949 lot etiketleri BOSB-ANA depoda hazır.')")
+                .bind(tid).execute(&mut *tx).await?;
+        } else {
+            sqlx::query("INSERT INTO projects (tenant_id, code, name, customer_name, manager_name, budget) VALUES ($1,'PRJ-DOS27','2027 Milano İpek Koleksiyonu','Milano Moda Tessile S.r.l.','Fatma Aksoy',620000)")
+                .bind(tid).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO helpdesk_tickets (tenant_id, ticket_no, subject, customer_name, category, priority, stage, sla_deadline, assignee_name) VALUES ($1,'HD-DOS01','Pantone renk lot onay talebi','Milano Moda Tessile S.r.l.','QUALITY','MEDIUM','NEW',NOW() + INTERVAL '24 hours','Fatma Aksoy')")
+                .bind(tid).execute(&mut *tx).await?;
+            sqlx::query("INSERT INTO chatter_messages (tenant_id, entity_type, entity_id, author_name, message_type, body) VALUES ($1,'sales_order','global','Fatma Aksoy','INTERNAL_NOTE','DOSAB boyahane parti #18 onaylandı.')")
+                .bind(tid).execute(&mut *tx).await?;
+        }
+
+        tx.commit().await?;
+        println!("Seeded Odoo 18 Enterprise suite for tenant {tid}");
+    }
     Ok(())
 }
 

@@ -97,7 +97,15 @@ Detailed engineering documentation:
 
 | T-Code | Module | Capabilities |
 |---|---|---|
+| `APP01` | **Odoo App Launcher** | Unified 18-app visual tile grid with instant search filter |
 | `OV01` | **Overview** | Live SQL revenue, expenses, net profit, inventory value, Recharts trend, TCMB FX, low-stock alerts, customizable widgets |
+| `POS01` | **Point of Sale (POS)** | Touch product grid, barcode search, discount, Cash/Card checkout, change calculation, receipt print, stock deduction |
+| `PRJ01` | **Projects & Timesheets** | Kanban task board (`BACKLOG → IN_PROGRESS → REVIEW → DONE`), budget tracking, billable timesheet logger |
+| `HLP01` | **Helpdesk (SLA)** | Kanban support tickets with automatic priority SLA deadlines (4h/12h/24h) |
+| `MNT01` | **Maintenance & Fleet** | Equipment health score registry, preventive/corrective maintenance requests, logistics fleet vehicles |
+| `QLT01` | **Quality Control (IATF)** | Lot-based CMM/tolerance checks, 1-click `PASS`/`FAIL`, NCR quality alerts |
+| `DOC01` | **Documents & E-Sign** | Foldered enterprise document archive with tagging & 1-click digital signature audit stamp |
+| `STD01` | **Odoo Studio** | No-code dynamic custom fields (`x_*`) & automated workflow trigger rules |
 | `FI01` | **Finance** | TDHP Chart of Accounts, Cash & Bank, Invoices, **GİB UBL-TR 1.2 XML** export, strictly balanced double-entry journals, Trial Balance |
 | `SD01` | **Sales** | Customers, Quotations & Sales Orders, confirm, auto-stock-out delivery, one-click invoicing |
 | `PO01` | **Purchasing** | Suppliers, PR/PO workflow, weighted-average-cost goods receiving |

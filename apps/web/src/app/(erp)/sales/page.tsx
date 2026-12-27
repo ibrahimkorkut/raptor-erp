@@ -6,6 +6,7 @@ import { Plus, Truck, FileText, Check } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useRaptor } from '@/lib/store';
+import { OdooChatterButton } from '@/components/odoo/OdooChatter';
 import { Badge, Button, Card, Input, Modal, PageHeader, Select, Tabs, statusTone } from '@/components/ui/primitives';
 
 interface Customer { id: string; code: string; name: string; city: string | null; segment: string; currency: string; credit_limit: string }
@@ -63,6 +64,7 @@ export default function SalesPage() {
         subtitle="Teklif → Sipariş → Otomatik Stok Çıkışlı Sevkiyat → e-Fatura uçtan uca akışı."
         actions={
           <>
+            <OdooChatterButton entityType="sales_order" />
             <Button variant="secondary" onClick={() => setCustModal(true)}><Plus className="w-3.5 h-3.5" /> Yeni Müşteri</Button>
             <Button onClick={() => setOrdModal(true)}><Plus className="w-3.5 h-3.5" /> Yeni Sipariş / Teklif</Button>
           </>

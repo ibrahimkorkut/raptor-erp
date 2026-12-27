@@ -9,7 +9,11 @@ use raptor_api::{
         tcmb::parse_tcmb_xml,
         ubl_tr::{generate_ubl_tr_xml, UblInvoiceData},
     },
-    modules::finance::validate_journal_balance,
+    modules::{
+        finance::validate_journal_balance,
+        pos::compute_pos_totals,
+        studio::validate_field_key,
+    },
 };
 use rust_decimal::Decimal;
 use sqlx::postgres::PgPoolOptions;
@@ -109,6 +113,27 @@ fn totp_secret_is_base32() {
     assert!(s.len() >= 16);
 }
 
+#[test]
+fn pos_totals_discount_vat_and_change() {
+    let (sub, tax, grand, change) = compute_pos_totals(
+        &[(Decimal::from(2), Decimal::from(500))],
+        Decimal::from(10),
+        Decimal::from(1200),
+    )
+    .expect("pos totals");
+    assert_eq!(sub, Decimal::from(900));
+    assert_eq!(tax, Decimal::from(180));
+    assert_eq!(grand, Decimal::from(1080));
+    assert_eq!(change, Decimal::from(120));
+}
+
+#[test]
+fn studio_custom_field_key_validation() {
+    assert_eq!(validate_field_key("x_oem_code").unwrap(), "x_oem_code");
+    assert!(validate_field_key("oem_code").is_err());
+    assert!(validate_field_key("x_bad-name!").is_err());
+}
+
 #[tokio::test]
 #[ignore = "Requires live DATABASE_URL pointing to seeded Supabase PostgreSQL"]
 async fn supabase_rls_enforces_strict_multi_tenant_isolation() {
@@ -126,12 +151,20 @@ async fn supabase_rls_enforces_strict_multi_tenant_isolation() {
         .expect("tenant B");
     assert_ne!(tid_a, tid_b);
 
-    // Tenant A MUST NOT see İpekYolu's product SKU 'KMS-SZN-01'
+    // Tenant A MUST NOT see İpekYolu's product SKU 'KMS-SZN-01' or Odoo tables
     let mut tx_a = begin_tenant_tx(&pool, tid_a, false).await.expect("tx_a");
     let leaked_from_b: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM products WHERE sku = 'KMS-SZN-01'")
         .fetch_one(&mut *tx_a)
         .await
         .expect("count");
+    let leaked_proj_b: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM projects WHERE code = 'PRJ-DOS27'")
+        .fetch_one(&mut *tx_a)
+        .await
+        .expect("proj");
+    let leaked_tkt_b: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM helpdesk_tickets WHERE ticket_no = 'HD-DOS01'")
+        .fetch_one(&mut *tx_a)
+        .await
+        .expect("tkt");
     let own_a: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM products WHERE sku = 'BRK-401'")
         .fetch_one(&mut *tx_a)
         .await
@@ -144,14 +177,21 @@ async fn supabase_rls_enforces_strict_multi_tenant_isolation() {
 
     assert!(!role_bypass, "Application DB role MUST have rolbypassrls = false");
     assert_eq!(leaked_from_b, 0, "RLS VIOLATION: Tenant A saw Tenant B's product!");
+    assert_eq!(leaked_proj_b, 0, "RLS VIOLATION: Tenant A saw Tenant B's project!");
+    assert_eq!(leaked_tkt_b, 0, "RLS VIOLATION: Tenant A saw Tenant B's helpdesk ticket!");
     assert_eq!(own_a, 1, "Tenant A must see its own product!");
 
-    // Tenant B MUST NOT see Uludağ's product SKU 'BRK-401'
+    // Tenant B MUST NOT see Uludağ's product SKU 'BRK-401' or chatter
     let mut tx_b = begin_tenant_tx(&pool, tid_b, false).await.expect("tx_b");
     let leaked_from_a: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM products WHERE sku = 'BRK-401'")
         .fetch_one(&mut *tx_b)
         .await
         .expect("count");
+    let leaked_chatter_a: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM chatter_messages WHERE body LIKE '%BOSB-ANA%'")
+        .fetch_one(&mut *tx_b)
+        .await
+        .expect("chatter");
     tx_b.commit().await.expect("commit");
     assert_eq!(leaked_from_a, 0, "RLS VIOLATION: Tenant B saw Tenant A's product!");
+    assert_eq!(leaked_chatter_a, 0, "RLS VIOLATION: Tenant B saw Tenant A's chatter!");
 }

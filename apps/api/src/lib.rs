@@ -60,7 +60,15 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/manufacturing", modules::manufacturing::router())
         .nest("/reports", modules::reports::router())
         .nest("/integrations", modules::integrations::router())
-        .nest("/saas", modules::saas::router());
+        .nest("/saas", modules::saas::router())
+        .nest("/chatter", modules::chatter::router())
+        .nest("/pos", modules::pos::router())
+        .nest("/projects", modules::projects::router())
+        .nest("/helpdesk", modules::helpdesk::router())
+        .nest("/maintenance", modules::maintenance::router())
+        .nest("/quality", modules::quality::router())
+        .nest("/documents", modules::documents::router())
+        .nest("/studio", modules::studio::router());
 
     Router::new()
         .merge(SwaggerUi::new("/api/docs").url("/api/openapi.json", ApiDoc::openapi()))

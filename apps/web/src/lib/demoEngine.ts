@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { AuthUser } from '@raptor/shared';
 
-const STORAGE_KEY = 'raptor_pages_demo_db_v1';
+const STORAGE_KEY = 'raptor_pages_demo_db_v2';
 
 interface TenantBundle {
   user: AuthUser;
@@ -34,6 +34,20 @@ interface TenantBundle {
   events: any[];
   apiKeys: any[];
   subscription: any;
+  chatter: any[];
+  posOrders: any[];
+  projects: any[];
+  projectTasks: any[];
+  timesheets: any[];
+  tickets: any[];
+  equipment: any[];
+  maintenanceReqs: any[];
+  fleet: any[];
+  qualityChecks: any[];
+  qualityAlerts: any[];
+  documents: any[];
+  studioFields: any[];
+  studioRules: any[];
 }
 
 interface DemoDb {
@@ -76,7 +90,7 @@ function seedDb(): DemoDb {
       { id: 'w-2', company_id: 'c-1', branch_id: 'b-1', code: 'BOSB-HAM', name: 'Hammadde Sac & Rulo Deposu', warehouse_type: 'RAW_MATERIAL', is_active: true },
       { id: 'w-3', company_id: 'c-2', branch_id: 'b-2', code: 'HOSAB-SVK', name: 'Hasanağa Sevkiyat Deposu', warehouse_type: 'DISPATCH', is_active: true },
     ],
-    modules: ['finance', 'sales', 'purchasing', 'inventory', 'manufacturing', 'crm', 'hr', 'reports', 'integrations'].map((module_key) => ({ module_key, enabled: true })),
+    modules: ['finance', 'sales', 'purchasing', 'inventory', 'manufacturing', 'pos', 'projects', 'helpdesk', 'maintenance', 'quality', 'documents', 'studio', 'crm', 'hr', 'reports', 'integrations'].map((module_key) => ({ module_key, enabled: true })),
     users: [
       { id: 'u-uld-1', email: 'admin@uludagoto.com.tr', full_name: 'Ahmet Yılmaz (Genel Müdür)', locale: 'tr-TR', is_active: true, totp_enabled: false },
       { id: 'u-uld-2', email: 'finans@uludagoto.com.tr', full_name: 'Zeynep Çelik (Finans Müdürü)', locale: 'tr-TR', is_active: true, totp_enabled: true },
@@ -201,6 +215,65 @@ function seedDb(): DemoDb {
     ],
     apiKeys: [],
     subscription: { plan_code: 'ENTERPRISE_OSB', status: 'ACTIVE', max_users: 250, max_companies: 20, max_warehouses: 50, used_users: 2, used_companies: 2, used_warehouses: 3 },
+    chatter: [
+      { id: 'ch-1', entity_type: 'sales_order', entity_id: 'global', author_name: 'Ahmet Yılmaz (Genel Müdür)', message_type: 'COMMENT', body: 'Q4 OEM sevkiyat takvimi Gemlik liman planıyla senkronize edildi.', created_at: nowIso() },
+      { id: 'ch-2', entity_type: 'sales_order', entity_id: 'global', author_name: 'Zeynep Çelik', message_type: 'INTERNAL_NOTE', body: 'IATF 16949 lot etiketleri BOSB-ANA depoda hazır.', created_at: nowIso() },
+    ],
+    posOrders: [
+      { id: 'pos-1', order_no: 'POS-BOSB01', customer_name: 'Perakende Müşteri', payment_method: 'CARD', subtotal: '620', tax_total: '124', grand_total: '744', cash_received: '744', change_due: '0', items: [], created_at: nowIso() },
+    ],
+    projects: [
+      { id: 'prj-1', code: 'PRJ-EV27', name: 'EV Batarya Muhafaza Kalıp Projesi', customer_name: 'Marmara OEM Araç Montaj A.Ş.', manager_name: 'Ahmet Yılmaz', status: 'ACTIVE', budget: '1850000', currency: 'TRY', deadline: '2027-03-15' },
+    ],
+    projectTasks: [
+      { id: 'tsk-1', project_id: 'prj-1', project_name: 'EV Batarya Muhafaza Kalıp Projesi', title: '3D CAD Kalıp Akış Simülasyonu', assignee_name: 'Mehmet Aydın', stage: 'IN_PROGRESS', priority: 'HIGH', planned_hours: '24', logged_hours: '14' },
+      { id: 'tsk-2', project_id: 'prj-1', project_name: 'EV Batarya Muhafaza Kalıp Projesi', title: 'IATF 16949 PPAP Dokümantasyonu', assignee_name: 'Zeynep Çelik', stage: 'REVIEW', priority: 'URGENT', planned_hours: '16', logged_hours: '12' },
+      { id: 'tsk-3', project_id: 'prj-1', project_name: 'EV Batarya Muhafaza Kalıp Projesi', title: 'T1 İlk Deneme Baskısı (BOSB-PRES-02)', assignee_name: 'Emre Koç', stage: 'BACKLOG', priority: 'MEDIUM', planned_hours: '12', logged_hours: '0' },
+      { id: 'tsk-4', project_id: 'prj-1', project_name: 'EV Batarya Muhafaza Kalıp Projesi', title: 'Hammadde ST37 Sac Tedarik Onayı', assignee_name: 'Ahmet Yılmaz', stage: 'DONE', priority: 'LOW', planned_hours: '6', logged_hours: '6' },
+    ],
+    timesheets: [
+      { id: 'ts-1', project_name: 'EV Batarya Muhafaza Kalıp Projesi', task_title: '3D CAD Kalıp Akış Simülasyonu', employee_name: 'Mehmet Aydın', work_date: today(), hours: '6.5', description: 'Sonlu elemanlar akış ve gerilme analizi', billable: true },
+    ],
+    tickets: [
+      { id: 'tk-1', ticket_no: 'HD-BOSB01', subject: 'Şasi Braketi yüzey pürüzlülük raporu talebi', customer_name: 'Marmara OEM Araç Montaj A.Ş.', category: 'QUALITY', priority: 'HIGH', stage: 'IN_PROGRESS', sla_deadline: nowIso(), assignee_name: 'Zeynep Çelik' },
+      { id: 'tk-2', ticket_no: 'HD-BOSB02', subject: 'Gemlik e-İrsaliye barkod okuma senkronu', customer_name: 'RheinAuto Zulieferer GmbH', category: 'TECHNICAL', priority: 'URGENT', stage: 'NEW', sla_deadline: nowIso(), assignee_name: 'Ahmet Yılmaz' },
+      { id: 'tk-3', ticket_no: 'HD-BOSB03', subject: 'Yıllık çerçeve sözleşme revizyonu', customer_name: 'Nilüfer Otomotiv Sistemleri Ltd.', category: 'BILLING', priority: 'MEDIUM', stage: 'WAITING_CUSTOMER', sla_deadline: nowIso(), assignee_name: 'Emre Koç' },
+    ],
+    equipment: [
+      { id: 'eq-1', code: 'EQ-PRS02', name: '800 Ton Hidrolik Eksantrik Pres', category: 'PRESS', work_center: 'BOSB-PRES-02', health_score: 92, next_service_date: '2027-01-20', status: 'OPERATIONAL' },
+      { id: 'eq-2', code: 'EQ-CNC01', name: '5 Eksen CNC Dik İşleme Merkezi', category: 'CNC', work_center: 'BOSB-CNC-01', health_score: 68, next_service_date: '2026-12-30', status: 'MAINTENANCE' },
+    ],
+    maintenanceReqs: [
+      { id: 'mr-1', req_no: 'MNT-101', equipment_name: '800 Ton Hidrolik Eksantrik Pres', title: 'Hidrolik yağ basıncı periyodik kontrolü', maintenance_type: 'PREVENTIVE', priority: 'MEDIUM', stage: 'NEW', technician_name: 'Mehmet Aydın' },
+      { id: 'mr-2', req_no: 'MNT-102', equipment_name: '5 Eksen CNC Dik İşleme Merkezi', title: 'Spindle rulman titreşim kalibrasyonu', maintenance_type: 'CORRECTIVE', priority: 'HIGH', stage: 'IN_PROGRESS', technician_name: 'Emre Koç' },
+    ],
+    fleet: [
+      { id: 'fl-1', plate_no: '16 BOS 401', model: 'Mercedes Actros 1848 (Gemlik Liman Hattı)', driver_name: 'Kemal Kaya', odometer_km: 184200, status: 'ACTIVE', next_inspection_date: '2027-06-15' },
+      { id: 'fl-2', plate_no: '16 ULD 208', model: 'Ford Transit Cargo (OSB Dağıtım)', driver_name: 'Hasan Öztürk', odometer_km: 76500, status: 'ACTIVE', next_inspection_date: '2027-03-22' },
+    ],
+    qualityChecks: [
+      { id: 'qc-1', check_no: 'QC-2601', product_name: 'Şasi Ön Bağlantı Braketi (Tier-1)', lot_number: 'LOT-26-BRK41', control_point: 'Delik Ekseni CMM Ölçümü', measured_value: '12.02 mm', tolerance: '12.00 ± 0.05 mm', result: 'PASS', inspector_name: 'Zeynep Çelik' },
+      { id: 'qc-2', check_no: 'QC-2602', product_name: 'Süspansiyon Salıncak Kolu Sol', lot_number: 'LOT-26-AKS11', control_point: 'Kaynak Nüfuziyet Testi', measured_value: '2.8 mm', tolerance: '>= 3.0 mm', result: 'FAIL', inspector_name: 'Zeynep Çelik' },
+      { id: 'qc-3', check_no: 'QC-2603', product_name: 'Alüminyum Döküm Motor Gövdesi', lot_number: 'LOT-26-GVN09', control_point: 'Sızdırmazlık Basınç Testi', measured_value: '6.0 bar', tolerance: '6.0 bar / 60s', result: 'PENDING', inspector_name: 'Zeynep Çelik' },
+    ],
+    qualityAlerts: [
+      { id: 'qa-1', alert_no: 'NCR-2601', title: 'Kaynak robotu tel besleme sapması', product_name: 'Süspansiyon Salıncak Kolu Sol', severity: 'CRITICAL', stage: 'INVESTIGATION', root_cause: 'Gaz nozulu aşınması' },
+    ],
+    documents: [
+      { id: 'doc-1', folder: 'Sözleşmeler', title: '2027 Marmara OEM Çerçeve Tedarik Sözleşmesi', doc_type: 'PDF', owner_name: 'admin@uludagoto.com.tr', tags: ['OEM', 'Hukuk'], sign_status: 'SENT', signed_by: null, signed_at: null, file_size_kb: 1420 },
+      { id: 'doc-2', folder: 'IATF Kalite', title: 'IATF 16949 İç Tetkik Raporu Q4-2026', doc_type: 'PDF', owner_name: 'z.celik@uludagoto.com.tr', tags: ['IATF', 'Denetim'], sign_status: 'SIGNED', signed_by: 'z.celik@uludagoto.com.tr', signed_at: nowIso(), file_size_kb: 890 },
+      { id: 'doc-3', folder: 'Gümrük / ATR', title: 'RheinAuto Stuttgart ATR.1 İhracat Belgesi', doc_type: 'PDF', owner_name: 'e.koc@uludagoto.com.tr', tags: ['Gemlik', 'İhracat'], sign_status: 'DRAFT', signed_by: null, signed_at: null, file_size_kb: 310 },
+    ],
+    studioFields: [
+      { id: 'sf-1', model_name: 'product', field_key: 'x_oem_part_no', label: 'OEM Parça Kodu', field_type: 'TEXT', required: false },
+      { id: 'sf-2', model_name: 'sales_order', field_key: 'x_edi_ref', label: 'EDI Referans No', field_type: 'TEXT', required: false },
+      { id: 'sf-3', model_name: 'work_order', field_key: 'x_mold_cavity', label: 'Kalıp Göz Sayısı', field_type: 'NUMBER', required: false },
+    ],
+    studioRules: [
+      { id: 'sr-1', name: 'Kritik Stok → Satınalma Taslağı', trigger_event: 'inventory.low_stock', action_type: 'CREATE_PURCHASE_REQUEST', enabled: true, run_count: 14 },
+      { id: 'sr-2', name: 'Fatura Kesilince → RabbitMQ & Bildirim', trigger_event: 'finance.invoice.issued', action_type: 'PUBLISH_WEBHOOK', enabled: true, run_count: 38 },
+      { id: 'sr-3', name: 'QC Fail → Otomatik NCR Uyarısı', trigger_event: 'quality.check.failed', action_type: 'CREATE_QUALITY_ALERT', enabled: true, run_count: 5 },
+    ],
   };
 
   const ipekyolu: TenantBundle = {
@@ -229,6 +302,18 @@ function seedDb(): DemoDb {
     boms: [],
     leads: [{ id: 'ld-ipk', name: 'Marco Rossi', company_name: 'Como Silk House', email: 'm.rossi@comosilk.it', source: 'FAIR', segment: 'EXPORT', status: 'QUALIFIED' }],
     opportunities: [{ id: 'op-ipk', title: '2027 İlkbahar İpek Koleksiyonu', party_name: 'Milano Moda Tessile S.r.l.', stage: 'PROPOSAL', expected_value: '280000', currency: 'EUR', probability: 60 }],
+    chatter: [{ id: 'ch-ipk', entity_type: 'sales_order', entity_id: 'global', author_name: 'Fatma Aksoy', message_type: 'INTERNAL_NOTE', body: 'DOSAB boyahane parti #18 onaylandı.', created_at: nowIso() }],
+    posOrders: [],
+    projects: [{ id: 'prj-ipk', code: 'PRJ-DOS27', name: '2027 Milano İpek Koleksiyonu', customer_name: 'Milano Moda Tessile S.r.l.', manager_name: 'Fatma Aksoy', status: 'ACTIVE', budget: '620000', currency: 'TRY', deadline: '2027-04-01' }],
+    projectTasks: [],
+    timesheets: [],
+    tickets: [{ id: 'tk-ipk', ticket_no: 'HD-DOS01', subject: 'Pantone renk lot onay talebi', customer_name: 'Milano Moda Tessile S.r.l.', category: 'QUALITY', priority: 'MEDIUM', stage: 'NEW', sla_deadline: nowIso(), assignee_name: 'Fatma Aksoy' }],
+    equipment: [],
+    maintenanceReqs: [],
+    fleet: [],
+    qualityChecks: [],
+    qualityAlerts: [],
+    documents: [],
     audits: [{ id: 'au-ipk', actor_email: 'admin@ipekyolutekstil.com.tr', action: 'tenant.seeded', entity_type: 'tenant', created_at: nowIso() }],
     events: [{ id: 'ev-ipk', routing_key: 'tenant.company.created', transport: 'pages-demo-bus', published_at: nowIso(), payload: { zone: 'DOSAB' } }],
     subscription: { plan_code: 'GROWTH', status: 'TRIAL', max_users: 35, max_companies: 3, max_warehouses: 10, used_users: 1, used_companies: 1, used_warehouses: 1 },
@@ -617,6 +702,156 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
       company_count: tb.companies.length,
       is_demo: true,
     })) as T;
+  }
+
+  // ODOO 18 CHATTER
+  if (cleanPath.startsWith('/chatter/')) {
+    const [, , entity_type, entity_id] = cleanPath.split('/');
+    if (method === 'GET') return t.chatter.filter((m) => m.entity_type === entity_type) as T;
+    if (method === 'POST') {
+      const m = { id: uid('ch'), entity_type, entity_id, author_name: t.user.full_name, message_type: body.message_type || 'COMMENT', body: body.body, created_at: nowIso() };
+      t.chatter.unshift(m);
+      saveDb(db);
+      return m as T;
+    }
+  }
+
+  // ODOO 18 POS
+  if (cleanPath === '/pos/orders' && method === 'GET') return t.posOrders as T;
+  if (cleanPath === '/pos/orders' && method === 'POST') {
+    const items = body.items || [];
+    const rawSub = items.reduce((s: number, i: any) => s + Number(i.qty) * Number(i.unit_price), 0);
+    const sub = rawSub * (1 - Number(body.discount_pct || 0) / 100);
+    const tax = sub * 0.2;
+    const grand = +(sub + tax).toFixed(2);
+    const cash = Number(body.cash_received || grand);
+    const ord = { id: uid('pos'), order_no: `POS-${uid('').slice(1).toUpperCase()}`, customer_name: body.customer_name || 'Perakende Müşteri', payment_method: body.payment_method, subtotal: sub.toFixed(2), tax_total: tax.toFixed(2), grand_total: grand.toFixed(2), cash_received: Math.max(cash, grand).toFixed(2), change_due: Math.max(0, cash - grand).toFixed(2), items, created_at: nowIso() };
+    t.posOrders.unshift(ord);
+    for (const it of items) {
+      const p = t.products.find((x) => x.id === it.product_id);
+      if (p) p.total_on_hand = String(Math.max(0, Number(p.total_on_hand) - Number(it.qty)));
+    }
+    pushAudit(t, 'pos.order_paid', 'pos_order');
+    saveDb(db);
+    return ord as T;
+  }
+
+  // ODOO 18 PROJECTS
+  if (cleanPath === '/projects' && method === 'GET') return t.projects as T;
+  if (cleanPath === '/projects/tasks' && method === 'GET') return t.projectTasks as T;
+  if (cleanPath === '/projects/tasks' && method === 'POST') {
+    const p = t.projects.find((x) => x.id === body.project_id);
+    const tk = { id: uid('tsk'), project_id: body.project_id, project_name: p?.name || '', title: body.title, assignee_name: body.assignee_name || null, stage: 'BACKLOG', priority: 'MEDIUM', planned_hours: String(body.planned_hours || 8), logged_hours: '0' };
+    t.projectTasks.unshift(tk);
+    saveDb(db);
+    return tk as T;
+  }
+  if (cleanPath.match(/^\/projects\/tasks\/[^/]+\/stage$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const tk = t.projectTasks.find((x) => x.id === id);
+    if (tk) { tk.stage = body.stage; saveDb(db); }
+    return { ok: true } as T;
+  }
+  if (cleanPath === '/projects/timesheets' && method === 'GET') return t.timesheets as T;
+  if (cleanPath === '/projects/timesheets' && method === 'POST') {
+    const p = t.projects.find((x) => x.id === body.project_id);
+    const tk = t.projectTasks.find((x) => x.id === body.task_id);
+    if (tk) tk.logged_hours = String(Number(tk.logged_hours) + Number(body.hours));
+    t.timesheets.unshift({ id: uid('ts'), project_name: p?.name || '', task_title: tk?.title || null, employee_name: body.employee_name, work_date: today(), hours: String(body.hours), description: body.description, billable: true });
+    saveDb(db);
+    return { ok: true } as T;
+  }
+
+  // ODOO 18 HELPDESK
+  if (cleanPath === '/helpdesk/tickets' && method === 'GET') return t.tickets as T;
+  if (cleanPath === '/helpdesk/tickets' && method === 'POST') {
+    const tk = { id: uid('tk'), ticket_no: `HD-${uid('').slice(1, 7).toUpperCase()}`, subject: body.subject, customer_name: body.customer_name, category: body.category || 'TECHNICAL', priority: body.priority || 'MEDIUM', stage: 'NEW', sla_deadline: nowIso(), assignee_name: body.assignee_name || null };
+    t.tickets.unshift(tk);
+    saveDb(db);
+    return tk as T;
+  }
+  if (cleanPath.match(/^\/helpdesk\/tickets\/[^/]+\/stage$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const tk = t.tickets.find((x) => x.id === id);
+    if (tk) { tk.stage = body.stage; saveDb(db); }
+    return { ok: true } as T;
+  }
+
+  // ODOO 18 MAINTENANCE & FLEET
+  if (cleanPath === '/maintenance/equipment') return t.equipment as T;
+  if (cleanPath === '/maintenance/fleet') return t.fleet as T;
+  if (cleanPath === '/maintenance/requests' && method === 'GET') return t.maintenanceReqs as T;
+  if (cleanPath === '/maintenance/requests' && method === 'POST') {
+    const eq = t.equipment.find((e) => e.id === body.equipment_id);
+    t.maintenanceReqs.unshift({ id: uid('mr'), req_no: `MNT-${uid('').slice(1, 5).toUpperCase()}`, equipment_name: eq?.name || null, title: body.title, maintenance_type: body.maintenance_type || 'PREVENTIVE', priority: 'MEDIUM', stage: 'NEW', technician_name: body.technician_name || null });
+    saveDb(db);
+    return { ok: true } as T;
+  }
+  if (cleanPath.match(/^\/maintenance\/requests\/[^/]+\/stage$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const r = t.maintenanceReqs.find((x) => x.id === id);
+    if (r) { r.stage = body.stage; saveDb(db); }
+    return { ok: true } as T;
+  }
+
+  // ODOO 18 QUALITY
+  if (cleanPath === '/quality/checks' && method === 'GET') return t.qualityChecks as T;
+  if (cleanPath === '/quality/checks' && method === 'POST') {
+    const qc = { id: uid('qc'), check_no: `QC-${uid('').slice(1, 5).toUpperCase()}`, ...body, result: 'PENDING', inspector_name: t.user.email };
+    t.qualityChecks.unshift(qc);
+    saveDb(db);
+    return qc as T;
+  }
+  if (cleanPath.match(/^\/quality\/checks\/[^/]+\/result$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const c = t.qualityChecks.find((x) => x.id === id);
+    if (c) { c.result = body.result; saveDb(db); }
+    return { ok: true } as T;
+  }
+  if (cleanPath === '/quality/alerts') return t.qualityAlerts as T;
+
+  // ODOO 18 DOCUMENTS & SIGN
+  if (cleanPath === '/documents' && method === 'GET') return t.documents as T;
+  if (cleanPath === '/documents' && method === 'POST') {
+    const d = { id: uid('doc'), folder: body.folder || 'Sözleşmeler', title: body.title, doc_type: body.doc_type || 'PDF', owner_name: t.user.email, tags: ['Yeni'], sign_status: 'DRAFT', signed_by: null, signed_at: null, file_size_kb: 240 };
+    t.documents.unshift(d);
+    saveDb(db);
+    return d as T;
+  }
+  if (cleanPath.match(/^\/documents\/[^/]+\/sign$/) && method === 'POST') {
+    const id = cleanPath.split('/')[3];
+    const d = t.documents.find((x) => x.id === id);
+    if (d) { d.sign_status = 'SIGNED'; d.signed_by = t.user.email; d.signed_at = nowIso(); pushAudit(t, 'document.signed', 'document'); saveDb(db); }
+    return d as T;
+  }
+
+  // ODOO 18 STUDIO
+  if (cleanPath === '/studio/fields' && method === 'GET') return t.studioFields as T;
+  if (cleanPath === '/studio/fields' && method === 'POST') {
+    if (!String(body.field_key).startsWith('x_')) throw new Error("Odoo Studio özel alan kodu 'x_' ile başlamalıdır.");
+    const f = { id: uid('sf'), model_name: body.model_name, field_key: String(body.field_key).toLowerCase(), label: body.label, field_type: body.field_type || 'TEXT', required: false };
+    t.studioFields.push(f);
+    saveDb(db);
+    return f as T;
+  }
+  if (cleanPath.startsWith('/studio/fields/') && method === 'DELETE') {
+    const id = cleanPath.replace('/studio/fields/', '');
+    t.studioFields = t.studioFields.filter((f) => f.id !== id);
+    saveDb(db);
+    return { ok: true } as T;
+  }
+  if (cleanPath === '/studio/automations' && method === 'GET') return t.studioRules as T;
+  if (cleanPath === '/studio/automations' && method === 'POST') {
+    const r = { id: uid('sr'), name: body.name, trigger_event: body.trigger_event, action_type: body.action_type, enabled: true, run_count: 0 };
+    t.studioRules.unshift(r);
+    saveDb(db);
+    return r as T;
+  }
+  if (cleanPath.match(/^\/studio\/automations\/[^/]+\/test$/) && method === 'POST') {
+    const id = cleanPath.split('/')[3];
+    const r = t.studioRules.find((x) => x.id === id);
+    if (r) { r.run_count += 1; pushAudit(t, 'studio.automation_tested', 'automation_rule'); saveDb(db); }
+    return { ok: true } as T;
   }
 
   return [] as unknown as T;

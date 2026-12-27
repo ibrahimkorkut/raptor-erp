@@ -2,11 +2,11 @@
 
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, Blocks, Building2, ScrollText, CreditCard, Globe2 } from 'lucide-react';
+import { ShieldCheck, Blocks, Building2, ScrollText, CreditCard, Globe2, Wand2, Play, Trash2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useRaptor } from '@/lib/store';
-import { Badge, Button, Card, PageHeader, Tabs, statusTone } from '@/components/ui/primitives';
+import { Badge, Button, Card, Input, PageHeader, Select, Tabs, statusTone } from '@/components/ui/primitives';
 
 interface ModuleFlag { module_key: string; enabled: boolean }
 interface AuditRow { id: string; actor_email: string | null; action: string; entity_type: string; created_at: string }
@@ -14,6 +14,8 @@ interface Company { id: string; code: string; legal_name: string; tax_number: st
 interface UserRow { id: string; email: string; full_name: string; is_active: boolean; totp_enabled: boolean }
 interface SubStatus { plan_code: string; status: string; max_users: number; max_companies: number; max_warehouses: number; used_users: number; used_companies: number; used_warehouses: number }
 interface AdminTenant { id: string; slug: string; name: string; industry_profile: string; plan_code: string; status: string; user_count: number; company_count: number; is_demo: boolean }
+interface StudioField { id: string; model_name: string; field_key: string; label: string; field_type: string; required: boolean }
+interface StudioRule { id: string; name: string; trigger_event: string; action_type: string; enabled: boolean; run_count: number }
 
 const MODULE_META: Record<string, { name: string; desc: string }> = {
   finance: { name: 'Finans & TDHP Muhasebe', desc: 'Hesap planı, yevmiye, UBL-TR e-Fatura' },
@@ -21,6 +23,13 @@ const MODULE_META: Record<string, { name: string; desc: string }> = {
   purchasing: { name: 'Satınalma (MM-PUR)', desc: 'Tedarikçi, PR/PO ve mal kabul' },
   inventory: { name: 'Stok & Çoklu Depo (WMS)', desc: 'Barkod, lot, atomik depo transferi' },
   manufacturing: { name: 'Bursa OSB Üretim (MRP/BOM)', desc: 'İş emri, ürün ağacı, fire & kalite' },
+  pos: { name: 'Odoo POS Satış Noktası', desc: 'Dokunmatik terminal, nakit/kart, fiş' },
+  projects: { name: 'Projeler & Timesheets', desc: 'Görev Kanban panosu ve efor takibi' },
+  helpdesk: { name: 'Yardım Masası (SLA)', desc: 'Müşteri talepleri ve SLA geri sayımı' },
+  maintenance: { name: 'Bakım & Araç Filosu', desc: 'OSB makine sağlık skoru & lojistik' },
+  quality: { name: 'Kalite Kontrol (IATF)', desc: 'CMM ölçüm, PASS/FAIL ve NCR uyarıları' },
+  documents: { name: 'Dokümanlar & E-Sign', desc: 'Klasörlü arşiv ve dijital imza damgası' },
+  studio: { name: 'Odoo Studio (No-Code)', desc: 'Özel alanlar ve otomatik iş kuralları' },
   crm: { name: 'CRM & Pipeline', desc: 'Fırsat Kanban, adaylar ve aktiviteler' },
   hr: { name: 'İnsan Kaynakları & Vardiya', desc: 'Personel sicil, vardiya, izin onayı' },
   reports: { name: 'Raporlar & Dışa Aktarım', desc: 'Analitik grafikler, CSV/PDF' },
@@ -32,6 +41,29 @@ export default function SettingsPage() {
   const { user, locale, refreshWorkspace, showToast } = useRaptor();
   const [tab, setTab] = useState('modules');
   const [totpSecret, setTotpSecret] = useState('');
+  const [fieldForm, setFieldForm] = useState({ model_name: 'product', field_key: 'x_', label: '', field_type: 'TEXT' });
+  const [ruleForm, setRuleForm] = useState({ name: '', trigger_event: 'sales.order.confirmed', action_type: 'NOTIFY_TEAM' });
+
+  const { data: studioFields = [] } = useQuery({ queryKey: ['std-fields'], queryFn: () => apiFetch<StudioField[]>('/studio/fields') });
+  const { data: studioRules = [] } = useQuery({ queryKey: ['std-rules'], queryFn: () => apiFetch<StudioRule[]>('/studio/automations') });
+
+  const addField = useMutation({
+    mutationFn: () => apiFetch('/studio/fields', { method: 'POST', body: JSON.stringify(fieldForm) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['std-fields'] }); setFieldForm({ model_name: 'product', field_key: 'x_', label: '', field_type: 'TEXT' }); showToast('Odoo Studio özel alanı eklendi.'); },
+    onError: (e: Error) => showToast(e.message, 'err'),
+  });
+  const delField = useMutation({
+    mutationFn: (id: string) => apiFetch(`/studio/fields/${id}`, { method: 'DELETE' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['std-fields'] }); showToast('Özel alan silindi.'); },
+  });
+  const addRule = useMutation({
+    mutationFn: () => apiFetch('/studio/automations', { method: 'POST', body: JSON.stringify(ruleForm) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['std-rules'] }); setRuleForm({ name: '', trigger_event: 'sales.order.confirmed', action_type: 'NOTIFY_TEAM' }); showToast('Otomasyon kuralı oluşturuldu.'); },
+  });
+  const testRule = useMutation({
+    mutationFn: (id: string) => apiFetch(`/studio/automations/${id}/test`, { method: 'POST' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['std-rules'] }); showToast('Otomasyon test edildi.'); },
+  });
 
   const { data: mods = [] } = useQuery({ queryKey: ['set-mods'], queryFn: () => apiFetch<ModuleFlag[]>('/modules') });
   const { data: companies = [] } = useQuery({ queryKey: ['org-companies'], queryFn: () => apiFetch<Company[]>('/org/companies') });
@@ -65,7 +97,8 @@ export default function SettingsPage() {
   });
 
   const tabItems = [
-    { key: 'modules', label: 'OSB Modül Mağazası' },
+    { key: 'modules', label: 'OSB & Odoo Modül Mağazası' },
+    { key: 'studio', label: 'Odoo Studio' },
     { key: 'org', label: 'Şirketler & Kullanıcılar' },
     { key: 'audit', label: 'Denetim İzi (Audit)' },
     { key: 'saas', label: 'Abonelik & Kotalar' },
@@ -106,6 +139,78 @@ export default function SettingsPage() {
               </Card>
             );
           })}
+        </div>
+      )}
+
+      {tab === 'studio' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <Card className="p-5 space-y-4">
+            <h2 className="text-sm font-bold flex items-center gap-2"><Wand2 className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635]" /> Özel Alanlar (No-Code Custom Fields)</h2>
+            <form onSubmit={(e) => { e.preventDefault(); addField.mutate(); }} className="grid grid-cols-2 gap-2">
+              <Select value={fieldForm.model_name} onChange={(e) => setFieldForm({ ...fieldForm, model_name: e.target.value })}>
+                <option value="product">product</option>
+                <option value="sales_order">sales_order</option>
+                <option value="work_order">work_order</option>
+                <option value="customer">customer</option>
+              </Select>
+              <Select value={fieldForm.field_type} onChange={(e) => setFieldForm({ ...fieldForm, field_type: e.target.value })}>
+                <option value="TEXT">TEXT</option>
+                <option value="NUMBER">NUMBER</option>
+                <option value="DATE">DATE</option>
+                <option value="BOOLEAN">BOOLEAN</option>
+              </Select>
+              <Input required placeholder="x_alan_kodu" value={fieldForm.field_key} onChange={(e) => setFieldForm({ ...fieldForm, field_key: e.target.value })} />
+              <Input required placeholder="Görünür Etiket" value={fieldForm.label} onChange={(e) => setFieldForm({ ...fieldForm, label: e.target.value })} />
+              <Button type="submit" className="col-span-2">Özel Alan Ekle</Button>
+            </form>
+            <div className="space-y-2">
+              {studioFields.map((f) => (
+                <div key={f.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0e140f] border border-slate-100 dark:border-[#1f2b22] flex items-center justify-between text-xs">
+                  <div>
+                    <span className="font-mono font-bold text-[#1b4327] dark:text-[#a3e635]">{f.model_name}.{f.field_key}</span>
+                    <span className="ml-2 text-slate-600 dark:text-slate-300">{f.label}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge tone="neutral">{f.field_type}</Badge>
+                    <button onClick={() => delField.mutate(f.id)} className="text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-5 space-y-4">
+            <h2 className="text-sm font-bold flex items-center gap-2"><Blocks className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635]" /> Otomatik Aksiyonlar (Automated Rules)</h2>
+            <form onSubmit={(e) => { e.preventDefault(); addRule.mutate(); }} className="space-y-2">
+              <Input required placeholder="Kural adı" value={ruleForm.name} onChange={(e) => setRuleForm({ ...ruleForm, name: e.target.value })} />
+              <div className="grid grid-cols-2 gap-2">
+                <Select value={ruleForm.trigger_event} onChange={(e) => setRuleForm({ ...ruleForm, trigger_event: e.target.value })}>
+                  <option value="sales.order.confirmed">sales.order.confirmed</option>
+                  <option value="inventory.low_stock">inventory.low_stock</option>
+                  <option value="finance.invoice.issued">finance.invoice.issued</option>
+                  <option value="quality.check.failed">quality.check.failed</option>
+                </Select>
+                <Select value={ruleForm.action_type} onChange={(e) => setRuleForm({ ...ruleForm, action_type: e.target.value })}>
+                  <option value="NOTIFY_TEAM">NOTIFY_TEAM</option>
+                  <option value="CREATE_PURCHASE_REQUEST">CREATE_PURCHASE_REQUEST</option>
+                  <option value="PUBLISH_WEBHOOK">PUBLISH_WEBHOOK</option>
+                  <option value="CREATE_QUALITY_ALERT">CREATE_QUALITY_ALERT</option>
+                </Select>
+              </div>
+              <Button type="submit" className="w-full">Kural Oluştur</Button>
+            </form>
+            <div className="space-y-2">
+              {studioRules.map((r) => (
+                <div key={r.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0e140f] border border-slate-100 dark:border-[#1f2b22] flex items-center justify-between text-xs">
+                  <div>
+                    <div className="font-bold">{r.name}</div>
+                    <div className="font-mono text-[10px] text-slate-500">{r.trigger_event} → {r.action_type} ({r.run_count}×)</div>
+                  </div>
+                  <Button size="sm" variant="secondary" onClick={() => testRule.mutate(r.id)}><Play className="w-3 h-3" /> Test</Button>
+                </div>
+              ))}
+            </div>
+          </Card>
         </div>
       )}
 

@@ -6,6 +6,7 @@ import { Download, Plus, CheckCircle2 } from 'lucide-react';
 import { apiFetch, downloadProtectedFile } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useRaptor } from '@/lib/store';
+import { OdooChatterButton } from '@/components/odoo/OdooChatter';
 import { Badge, Button, Card, Input, Modal, PageHeader, Select, Tabs, statusTone } from '@/components/ui/primitives';
 
 interface Account { id: string; code: string; name: string; account_type: string; currency: string; is_system: boolean }
@@ -91,6 +92,7 @@ export default function FinancePage() {
         subtitle="Çift taraflı yevmiye, mizan, kasa/banka ve GİB UBL-TR 1.2 e-Fatura yönetimi."
         actions={
           <>
+            <OdooChatterButton entityType="invoice" />
             <Button variant="secondary" onClick={() => setJeModal(true)}>
               <Plus className="w-3.5 h-3.5" /> Yevmiye Fişi
             </Button>
