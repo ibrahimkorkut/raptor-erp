@@ -1,0 +1,118 @@
+import { test, expect } from '@playwright/test';
+
+const BASE = (process.env.E2E_BASE_URL || 'https://ibrahimkorkut.github.io/raptor-erp').replace(/\/$/, '');
+
+test.describe('RAPTOR ERP — Full 18-Module E2E Verification', () => {
+  test('01. Auth, Overview KPIs, Dark Mode, Language & ⌘K T-Code Palette', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(`${BASE}/login/`);
+    await page.getByRole('button', { name: /Uludağ Otomotiv/i }).click();
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL('**/overview/**');
+
+    await expect(page.getByText('3.476.000')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Widget Özelleştir/i })).toBeVisible();
+
+    // Dark Mode toggle
+    await page.locator('button[title="Toggle light/dark mode"]').click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.locator('button[title="Toggle light/dark mode"]').click();
+
+    // Language toggle TR -> EN -> TR
+    await page.locator('button[title="Toggle language (TR/EN)"]').click();
+    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await page.locator('button[title="Toggle language (TR/EN)"]').click();
+
+    // ⌘K Command Palette -> POS01
+    await page.getByRole('button', { name: /⌘K/i }).click();
+    await page.getByText('RAPTOR T-Code Navigation').waitFor();
+    await page.getByRole('button', { name: /POS01/i }).click();
+    await page.waitForURL('**/pos/**');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('02. Odoo App Launcher & POS Checkout Flow', async ({ page }) => {
+    await page.goto(`${BASE}/login/`);
+    await page.getByRole('button', { name: /Uludağ Otomotiv/i }).click();
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL('**/overview/**');
+
+    // App Launcher
+    await page.locator('aside a[href*="/apps"]').click();
+    await page.waitForURL('**/apps/**');
+    await expect(page.locator('main a')).toHaveCount(18);
+    await page.getByPlaceholder('Uygulama ara...').fill('Studio');
+    await expect(page.locator('main a')).toHaveCount(1);
+
+    // POS Terminal
+    await page.locator('aside a[href*="/pos"]').click();
+    await page.waitForURL('**/pos/**');
+    await page.getByRole('button', { name: /BRK-401/i }).click();
+    await page.getByRole('button', { name: /Nakit/i }).click();
+    await page.getByRole('button', { name: /Tahsilatı Tamamla/i }).click();
+    await expect(page.getByText(/POS Fişi/i)).toBeVisible();
+  });
+
+  test('03. Core ERP Modules + Odoo Chatter + Documents E-Sign + Quality + Studio', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(`${BASE}/login/`);
+    await page.getByRole('button', { name: /Uludağ Otomotiv/i }).click();
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL('**/overview/**');
+
+    // Finance + Chatter
+    await page.locator('aside a[href*="/finance"]').click();
+    await expect(page.getByText('ULD2026000101')).toBeVisible();
+    await page.getByRole('button', { name: /Chatter/i }).click();
+    await page.locator('textarea').fill('Playwright E2E Chatter Check');
+    await page.getByRole('button', { name: /Gönder/i }).click();
+    await expect(page.getByText('Playwright E2E Chatter Check')).toBeVisible();
+    await page.locator('div.fixed button').first().click();
+
+    // Sales, Purchasing, Inventory, Manufacturing, CRM, HR, Reports, Integrations
+    for (const [href, expected] of [
+      ['/sales', 'SO-BOSB-1041'],
+      ['/purchasing', 'PO-HAM-2088'],
+      ['/inventory', 'BRK-401'],
+      ['/manufacturing', 'WO-BOSB-401'],
+      ['/quality', 'QC-2601'],
+      ['/maintenance', 'MNT-101'],
+      ['/projects', '3D CAD Kalıp Akış Simülasyonu'],
+      ['/helpdesk', 'HD-BOSB01'],
+      ['/documents', '2027 Marmara OEM Çerçeve Tedarik Sözleşmesi'],
+      ['/crm', 'EV Batarya Muhafaza'],
+      ['/hr', 'EMP-101'],
+      ['/reports', 'Kurumsal Değer Dağılımı'],
+      ['/integrations', 'USD / TRY'],
+    ] as const) {
+      await page.locator(`aside a[href*="${href}"]`).click();
+      await expect(page.getByText(expected)).toBeVisible();
+    }
+
+    // Settings -> Odoo Studio
+    await page.locator('aside a[href*="/settings"]').click();
+    await page.getByRole('button', { name: 'Odoo Studio' }).click();
+    await page.getByPlaceholder('x_alan_kodu').fill('x_e2e_flag');
+    await page.getByPlaceholder('Görünür Etiket').fill('E2E Alanı');
+    await page.getByRole('button', { name: 'Özel Alan Ekle' }).click();
+    await expect(page.getByText('x_e2e_flag')).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
+
+  test('04. Multi-Tenant Data Isolation (Uludag vs IpekYolu)', async ({ page }) => {
+    await page.goto(`${BASE}/login/`);
+    await page.getByRole('button', { name: /İpekYolu Tekstil/i }).click();
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL('**/overview/**');
+
+    await page.locator('aside a[href*="/inventory"]').click();
+    await expect(page.getByText('KMS-SZN-01')).toBeVisible();
+    await expect(page.getByText('BRK-401')).toHaveCount(0);
+  });
+});

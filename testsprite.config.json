@@ -1,0 +1,51 @@
+{
+  "$schema": "https://raw.githubusercontent.com/TestSprite/testsprite-action/main/schema.json",
+  "project": {
+    "name": "raptor-erp",
+    "type": "web-application",
+    "version": "1.0.0"
+  },
+  "environment": {
+    "baseUrl": "https://ibrahimkorkut.github.io/raptor-erp/",
+    "healthCheckUrl": "https://ibrahimkorkut.github.io/raptor-erp/login/"
+  },
+  "aiExploration": {
+    "enabled": true,
+    "strategy": "goal-oriented",
+    "goals": [
+      {
+        "name": "Auth, Dashboard & Multi-Tenant Isolation",
+        "description": "Sign in as Uludag Otomotiv (uludag-otomotiv), verify KPIs, dark mode, TR/EN toggle, ⌘K T-Code palette, then log out and verify IpekYolu Tekstil (ipekyolu-tekstil) cannot see Uludag SKUs.",
+        "paths": ["/login/", "/overview/", "/inventory/"]
+      },
+      {
+        "name": "Odoo App Launcher & POS Checkout",
+        "description": "Open /apps/, filter apps, navigate to /pos/, add two products to cart, apply 10% discount, select cash payment, complete checkout and confirm printable receipt modal and history entry.",
+        "paths": ["/apps/", "/pos/"]
+      },
+      {
+        "name": "Finance TDHP, UBL-TR & Balanced Journals",
+        "description": "Create an invoice, mark it paid, trigger UBL-TR 1.2 XML export, create a balanced double-entry journal entry, and inspect the trial balance.",
+        "paths": ["/finance/"]
+      },
+      {
+        "name": "Sales, Purchasing, Inventory & Manufacturing Flows",
+        "description": "Confirm/deliver/invoice a sales order, receive a purchase order, transfer stock between warehouses atomically, and advance a manufacturing work order to COMPLETED.",
+        "paths": ["/sales/", "/purchasing/", "/inventory/", "/manufacturing/"]
+      },
+      {
+        "name": "Odoo 18 Suite: CRM, Projects, Helpdesk, Maintenance, Quality, Documents & Studio",
+        "description": "Advance Kanban cards across CRM, Projects, and Helpdesk; log a timesheet; complete maintenance; mark quality check PASS; digitally sign a document; post to Odoo Chatter; add/delete a custom x_* field and test an automation rule in Studio.",
+        "paths": ["/crm/", "/projects/", "/helpdesk/", "/maintenance/", "/quality/", "/documents/", "/settings/"]
+      }
+    ],
+    "maxDepth": 6,
+    "maxSessionMinutes": 15
+  },
+  "reporting": {
+    "format": ["junit", "html", "json"],
+    "outputDir": "./testsprite-results",
+    "failOnCritical": true,
+    "failOnSecurityVulnerabilities": true
+  }
+}
