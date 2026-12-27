@@ -46,7 +46,7 @@ export default function QualityPage() {
 
       {tab === 'checks' ? (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[640px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
                 <th className="p-3.5">No</th>
@@ -65,7 +65,7 @@ export default function QualityPage() {
                   <td className="p-3.5">{c.control_point}</td>
                   <td className="p-3.5 font-mono">{c.measured_value} <span className="text-slate-400">({c.tolerance})</span></td>
                   <td className="p-3.5"><Badge tone={c.result === 'PASS' ? 'green' : c.result === 'FAIL' ? 'red' : 'amber'}>{c.result}</Badge></td>
-                  <td className="p-3.5 text-right space-x-1">
+                  <td className="p-3.5 text-right space-x-1 whitespace-nowrap">
                     <Button size="sm" onClick={() => setResult.mutate({ id: c.id, result: 'PASS' })}><Check className="w-3 h-3" /> PASS</Button>
                     <Button size="sm" variant="danger" onClick={() => setResult.mutate({ id: c.id, result: 'FAIL' })}><X className="w-3 h-3" /> FAIL</Button>
                   </td>
@@ -94,7 +94,7 @@ export default function QualityPage() {
           <Input required placeholder="Ürün adı" value={form.product_name} onChange={(e) => setForm({ ...form, product_name: e.target.value })} />
           <Input placeholder="Lot No" value={form.lot_number} onChange={(e) => setForm({ ...form, lot_number: e.target.value })} />
           <Input required placeholder="Kontrol noktası" value={form.control_point} onChange={(e) => setForm({ ...form, control_point: e.target.value })} />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input placeholder="Ölçülen değer" value={form.measured_value} onChange={(e) => setForm({ ...form, measured_value: e.target.value })} />
             <Input placeholder="Tolerans" value={form.tolerance} onChange={(e) => setForm({ ...form, tolerance: e.target.value })} />
           </div>

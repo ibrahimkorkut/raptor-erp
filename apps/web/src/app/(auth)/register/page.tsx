@@ -52,9 +52,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#111612] p-6">
-      <div className="w-full max-w-2xl bg-white dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-3xl shadow-2xl p-8 space-y-6">
-        <div className="flex items-center justify-between">
+    <div className="min-h-screen flex items-center justify-center bg-[#111612] p-3 sm:p-6">
+      <div className="w-full max-w-2xl bg-white dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-2xl sm:rounded-3xl shadow-2xl p-5 sm:p-8 space-y-6">
+        <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
             <RaptorPixelHead className="w-9 h-8" chomping />
             <div>

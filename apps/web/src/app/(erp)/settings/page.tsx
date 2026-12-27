@@ -121,9 +121,9 @@ export default function SettingsPage() {
             const meta = MODULE_META[m.module_key] ?? { name: m.module_key, desc: 'ERP Modülü' };
             return (
               <Card key={m.module_key} className="p-5 flex items-start justify-between gap-3">
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <Blocks className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635]" />
+                    <Blocks className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635] shrink-0" />
                     <span className="text-sm font-bold text-slate-900 dark:text-white">{meta.name}</span>
                   </div>
                   <p className="text-xs text-slate-500">{meta.desc}</p>
@@ -131,6 +131,7 @@ export default function SettingsPage() {
                 </div>
                 <Button
                   size="sm"
+                  className="shrink-0"
                   variant={m.enabled ? 'secondary' : 'primary'}
                   onClick={() => toggleMod.mutate({ key: m.module_key, enabled: !m.enabled })}
                 >
@@ -146,7 +147,7 @@ export default function SettingsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <Card className="p-5 space-y-4">
             <h2 className="text-sm font-bold flex items-center gap-2"><Wand2 className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635]" /> Özel Alanlar (No-Code Custom Fields)</h2>
-            <form onSubmit={(e) => { e.preventDefault(); addField.mutate(); }} className="grid grid-cols-2 gap-2">
+            <form onSubmit={(e) => { e.preventDefault(); addField.mutate(); }} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <Select value={fieldForm.model_name} onChange={(e) => setFieldForm({ ...fieldForm, model_name: e.target.value })}>
                 <option value="product">product</option>
                 <option value="sales_order">sales_order</option>
@@ -161,16 +162,16 @@ export default function SettingsPage() {
               </Select>
               <Input required placeholder="x_alan_kodu" value={fieldForm.field_key} onChange={(e) => setFieldForm({ ...fieldForm, field_key: e.target.value })} />
               <Input required placeholder="Görünür Etiket" value={fieldForm.label} onChange={(e) => setFieldForm({ ...fieldForm, label: e.target.value })} />
-              <Button type="submit" className="col-span-2">Özel Alan Ekle</Button>
+              <Button type="submit" className="sm:col-span-2">Özel Alan Ekle</Button>
             </form>
             <div className="space-y-2">
               {studioFields.map((f) => (
-                <div key={f.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0e140f] border border-slate-100 dark:border-[#1f2b22] flex items-center justify-between text-xs">
-                  <div>
+                <div key={f.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0e140f] border border-slate-100 dark:border-[#1f2b22] flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0 flex-1 break-all">
                     <span className="font-mono font-bold text-[#1b4327] dark:text-[#a3e635]">{f.model_name}.{f.field_key}</span>
                     <span className="ml-2 text-slate-600 dark:text-slate-300">{f.label}</span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <Badge tone="neutral">{f.field_type}</Badge>
                     <button onClick={() => delField.mutate(f.id)} className="text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
@@ -183,7 +184,7 @@ export default function SettingsPage() {
             <h2 className="text-sm font-bold flex items-center gap-2"><Blocks className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635]" /> Otomatik Aksiyonlar (Automated Rules)</h2>
             <form onSubmit={(e) => { e.preventDefault(); addRule.mutate(); }} className="space-y-2">
               <Input required placeholder="Kural adı" value={ruleForm.name} onChange={(e) => setRuleForm({ ...ruleForm, name: e.target.value })} />
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Select value={ruleForm.trigger_event} onChange={(e) => setRuleForm({ ...ruleForm, trigger_event: e.target.value })}>
                   <option value="sales.order.confirmed">sales.order.confirmed</option>
                   <option value="inventory.low_stock">inventory.low_stock</option>
@@ -201,12 +202,12 @@ export default function SettingsPage() {
             </form>
             <div className="space-y-2">
               {studioRules.map((r) => (
-                <div key={r.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0e140f] border border-slate-100 dark:border-[#1f2b22] flex items-center justify-between text-xs">
-                  <div>
-                    <div className="font-bold">{r.name}</div>
-                    <div className="font-mono text-[10px] text-slate-500">{r.trigger_event} → {r.action_type} ({r.run_count}×)</div>
+                <div key={r.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0e140f] border border-slate-100 dark:border-[#1f2b22] flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold break-words">{r.name}</div>
+                    <div className="font-mono text-[10px] text-slate-500 break-all">{r.trigger_event} → {r.action_type} ({r.run_count}×)</div>
                   </div>
-                  <Button size="sm" variant="secondary" onClick={() => testRule.mutate(r.id)}><Play className="w-3 h-3" /> Test</Button>
+                  <Button size="sm" variant="secondary" className="shrink-0" onClick={() => testRule.mutate(r.id)}><Play className="w-3 h-3" /> Test</Button>
                 </div>
               ))}
             </div>
@@ -248,30 +249,32 @@ export default function SettingsPage() {
       )}
 
       {tab === 'audit' && (
-        <Card className="overflow-x-auto">
+        <Card className="overflow-hidden">
           <div className="p-4 border-b border-slate-100 dark:border-[#1f2b22] flex items-center gap-2 text-sm font-bold">
-            <ScrollText className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635]" /> Değişmez Denetim Kayıtları
+            <ScrollText className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635] shrink-0" /> Değişmez Denetim Kayıtları
           </div>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
-                <th className="p-3.5">Tarih</th>
-                <th className="p-3.5">Kullanıcı</th>
-                <th className="p-3.5">Aksiyon</th>
-                <th className="p-3.5">Kaynak</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-[#1a241d]">
-              {audits.map((a) => (
-                <tr key={a.id}>
-                  <td className="p-3.5 text-slate-500">{formatDate(a.created_at, locale)}</td>
-                  <td className="p-3.5">{a.actor_email || 'system'}</td>
-                  <td className="p-3.5 font-mono font-bold text-[#1b4327] dark:text-[#a3e635]">{a.action}</td>
-                  <td className="p-3.5">{a.entity_type}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[580px] text-xs">
+              <thead>
+                <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
+                  <th className="p-3.5">Tarih</th>
+                  <th className="p-3.5">Kullanıcı</th>
+                  <th className="p-3.5">Aksiyon</th>
+                  <th className="p-3.5">Kaynak</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-[#1a241d]">
+                {audits.map((a) => (
+                  <tr key={a.id}>
+                    <td className="p-3.5 text-slate-500 whitespace-nowrap">{formatDate(a.created_at, locale)}</td>
+                    <td className="p-3.5">{a.actor_email || 'system'}</td>
+                    <td className="p-3.5 font-mono font-bold text-[#1b4327] dark:text-[#a3e635]">{a.action}</td>
+                    <td className="p-3.5">{a.entity_type}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
 
@@ -279,12 +282,12 @@ export default function SettingsPage() {
         <div className="space-y-4">
           <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2"><CreditCard className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635]" /><span className="font-bold text-sm">Aktif Plan: {sub.plan_code}</span><Badge tone={statusTone(sub.status)}>{sub.status}</Badge></div>
+              <div className="flex items-center gap-2 flex-wrap"><CreditCard className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635] shrink-0" /><span className="font-bold text-sm">Aktif Plan: {sub.plan_code}</span><Badge tone={statusTone(sub.status)}>{sub.status}</Badge></div>
               <div className="text-xs text-slate-500">
                 Kullanıcı: {sub.used_users}/{sub.max_users} · Şirket: {sub.used_companies}/{sub.max_companies} · Depo: {sub.used_warehouses}/{sub.max_warehouses}
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {['STARTER', 'GROWTH', 'ENTERPRISE_OSB'].map((p) => (
                 <Button key={p} size="sm" variant={sub.plan_code === p ? 'lime' : 'secondary'} onClick={() => upgradePlan.mutate(p)}>
                   {p}
@@ -311,32 +314,34 @@ export default function SettingsPage() {
       )}
 
       {tab === 'admin' && user?.is_super_admin && (
-        <Card className="overflow-x-auto">
+        <Card className="overflow-hidden">
           <div className="p-4 border-b border-slate-100 dark:border-[#1f2b22] flex items-center gap-2 text-sm font-bold">
-            <Globe2 className="w-4 h-4 text-[#a3e635]" /> Super Admin — Tüm SaaS Kiracıları
+            <Globe2 className="w-4 h-4 text-[#a3e635] shrink-0" /> Super Admin — Tüm SaaS Kiracıları
           </div>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
-                <th className="p-3.5">Slug</th>
-                <th className="p-3.5">Organizasyon</th>
-                <th className="p-3.5">Sektör</th>
-                <th className="p-3.5">Plan</th>
-                <th className="p-3.5">Kullanıcı / Şirket</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-[#1a241d]">
-              {adminTenants.map((tn) => (
-                <tr key={tn.id}>
-                  <td className="p-3.5 font-mono font-bold">{tn.slug} {tn.is_demo && <Badge tone="amber">DEMO</Badge>}</td>
-                  <td className="p-3.5">{tn.name}</td>
-                  <td className="p-3.5"><Badge tone="blue">{tn.industry_profile}</Badge></td>
-                  <td className="p-3.5"><Badge tone={statusTone(tn.status)}>{tn.plan_code}</Badge></td>
-                  <td className="p-3.5 font-mono">{tn.user_count} / {tn.company_count}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[580px] text-xs">
+              <thead>
+                <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
+                  <th className="p-3.5">Slug</th>
+                  <th className="p-3.5">Organizasyon</th>
+                  <th className="p-3.5">Sektör</th>
+                  <th className="p-3.5">Plan</th>
+                  <th className="p-3.5">Kullanıcı / Şirket</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-[#1a241d]">
+                {adminTenants.map((tn) => (
+                  <tr key={tn.id}>
+                    <td className="p-3.5 font-mono font-bold">{tn.slug} {tn.is_demo && <Badge tone="amber">DEMO</Badge>}</td>
+                    <td className="p-3.5">{tn.name}</td>
+                    <td className="p-3.5"><Badge tone="blue">{tn.industry_profile}</Badge></td>
+                    <td className="p-3.5"><Badge tone={statusTone(tn.status)}>{tn.plan_code}</Badge></td>
+                    <td className="p-3.5 font-mono">{tn.user_count} / {tn.company_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
     </div>

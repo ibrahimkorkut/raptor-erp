@@ -95,25 +95,25 @@ export default function PosPage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Barkod okutun veya ürün/SKU arayın..."
             />
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
               {filtered.map((p) => (
                 <button
                   key={p.id}
                   onClick={() => addToCart(p)}
-                  className="text-left p-4 rounded-2xl bg-white dark:bg-[#131a15] border border-slate-200 dark:border-[#1f2b22] hover:border-[#1b4327] dark:hover:border-[#a3e635] transition space-y-2 shadow-sm active:scale-[0.98]"
+                  className="text-left p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#131a15] border border-slate-200 dark:border-[#1f2b22] hover:border-[#1b4327] dark:hover:border-[#a3e635] transition space-y-2 shadow-sm active:scale-[0.98]"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] font-bold text-[#1b4327] dark:text-[#a3e635]">{p.sku}</span>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono text-[11px] font-bold text-[#1b4327] dark:text-[#a3e635] truncate">{p.sku}</span>
                     <Badge tone={Number(p.total_on_hand) > 20 ? 'green' : 'amber'}>{p.total_on_hand}</Badge>
                   </div>
                   <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 min-h-[32px]">{p.name}</div>
-                  <div className="text-sm font-extrabold font-mono">{formatMoney(p.sale_price, 'TRY', locale)}</div>
+                  <div className="text-xs sm:text-sm font-extrabold font-mono truncate">{formatMoney(p.sale_price, 'TRY', locale)}</div>
                 </button>
               ))}
             </div>
           </div>
 
-          <Card className="lg:col-span-4 p-5 flex flex-col gap-3 h-fit sticky top-20">
+          <Card className="lg:col-span-4 p-4 sm:p-5 flex flex-col gap-3 h-fit lg:sticky lg:top-20">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold flex items-center gap-2"><ShoppingBag className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635]" /> Sepet</h2>
               {cart.length > 0 && (
@@ -143,9 +143,9 @@ export default function PosPage() {
             </div>
 
             <div className="border-t border-slate-100 dark:border-[#1f2b22] pt-3 space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span>İskonto (%)</span>
-                <Input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-20 text-right" />
+              <div className="flex items-center justify-between gap-3">
+                <span className="whitespace-nowrap">İskonto (%)</span>
+                <Input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-24 text-right shrink-0" />
               </div>
               <div className="flex justify-between text-slate-500"><span>Ara Toplam</span><span className="font-mono">{formatMoney(sub, 'TRY', locale)}</span></div>
               <div className="flex justify-between text-slate-500"><span>KDV (%20)</span><span className="font-mono">{formatMoney(tax, 'TRY', locale)}</span></div>
@@ -172,7 +172,7 @@ export default function PosPage() {
         </div>
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[560px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
                 <th className="p-3.5">Fiş No</th>

@@ -37,7 +37,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/55 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-4 sm:pt-[12vh] bg-black/55 backdrop-blur-sm p-3 sm:p-4"
       onClick={onClose}
     >
       <div
@@ -69,7 +69,7 @@ export function CommandPalette({
           </kbd>
         </div>
 
-        <div className="max-h-80 overflow-y-auto p-2 space-y-0.5">
+        <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto p-2 space-y-0.5">
           {filtered.length === 0 ? (
             <div className="py-8 text-center text-xs text-slate-400">
               {locale === 'tr-TR' ? 'Eşleşen işlem kodu bulunamadı.' : 'No matching T-Code found.'}

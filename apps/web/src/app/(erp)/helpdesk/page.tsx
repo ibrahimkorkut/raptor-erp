@@ -81,7 +81,7 @@ export default function HelpdeskPage() {
         <form onSubmit={(e) => { e.preventDefault(); addTicket.mutate(); }} className="space-y-3">
           <Input required placeholder="Konu" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
           <Input required placeholder="Müşteri" value={form.customer_name} onChange={(e) => setForm({ ...form, customer_name: e.target.value })} />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
               <option value="TECHNICAL">TECHNICAL</option>
               <option value="QUALITY">QUALITY</option>

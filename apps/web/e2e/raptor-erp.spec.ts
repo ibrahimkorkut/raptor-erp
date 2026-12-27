@@ -115,4 +115,57 @@ test.describe('RAPTOR ERP — Full 18-Module E2E Verification', () => {
     await expect(page.getByText('KMS-SZN-01')).toBeVisible();
     await expect(page.getByText('BRK-401')).toHaveCount(0);
   });
+
+  test('05. Responsive Layout Check (Mobile 375px & Tablet 768px)', async ({ page }) => {
+    // Mobile 375x812
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`${BASE}/login/`);
+    const submitBtn = page.locator('button[type="submit"]');
+    await expect(submitBtn).toBeVisible();
+    const submitBox = await submitBtn.boundingBox();
+    expect(submitBox).not.toBeNull();
+    expect((submitBox!.y + submitBox!.height)).toBeLessThan(812);
+    const loginOv = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(loginOv).toBeLessThanOrEqual(0);
+
+    await submitBtn.click();
+    await page.waitForURL('**/overview/**');
+
+    // Open & close mobile drawer
+    const openBtn = page.getByRole('button', { name: 'Open menu' });
+    await expect(openBtn).toBeVisible();
+    await openBtn.click();
+    const closeBtn = page.getByRole('button', { name: 'Close menu' });
+    await expect(closeBtn).toBeVisible();
+    await closeBtn.click();
+
+    const routes = ['/overview/', '/pos/', '/finance/', '/sales/', '/crm/', '/integrations/', '/settings/'];
+    for (const vp of [
+      { width: 375, height: 812 },
+      { width: 768, height: 1024 },
+    ]) {
+      await page.setViewportSize(vp);
+      for (const route of routes) {
+        await page.goto(`${BASE}${route}`);
+        await page.waitForSelector('main');
+        const metrics = await page.evaluate(() => {
+          const ov = document.documentElement.scrollWidth - window.innerWidth;
+          const header = document.querySelector('header');
+          const tallControls = header
+            ? Array.from(header.querySelectorAll('button, select, span'))
+                .filter((el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 38)
+                .map((el) => el.textContent?.trim() || el.tagName)
+            : [];
+          return { ov, tallControls };
+        });
+        expect(metrics.ov, `${route} overflow at ${vp.width}px`).toBeLessThanOrEqual(0);
+        expect(metrics.tallControls, `${route} wrapped header at ${vp.width}px`).toEqual([]);
+
+        if (route === '/pos/' && vp.width === 375) {
+          const discountWidth = await page.locator('input[type="number"]').first().evaluate((el) => el.getBoundingClientRect().width);
+          expect(discountWidth).toBeLessThanOrEqual(120);
+        }
+      }
+    }
+  });
 });

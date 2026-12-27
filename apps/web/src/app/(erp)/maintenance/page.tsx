@@ -56,7 +56,7 @@ export default function MaintenancePage() {
 
       {tab === 'requests' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[700px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
                 <th className="p-3.5">Talep</th>
@@ -77,7 +77,7 @@ export default function MaintenancePage() {
                   <td className="p-3.5"><Badge tone={r.maintenance_type === 'CORRECTIVE' ? 'red' : 'blue'}>{r.maintenance_type}</Badge></td>
                   <td className="p-3.5 text-slate-500">{r.technician_name || '—'}</td>
                   <td className="p-3.5"><Badge tone={statusTone(r.stage)}>{r.stage}</Badge></td>
-                  <td className="p-3.5 text-right">
+                  <td className="p-3.5 text-right whitespace-nowrap">
                     {r.stage !== 'REPAIRED' && (
                       <Button size="sm" onClick={() => advance.mutate({ id: r.id, stage: 'REPAIRED' })}><CheckCircle2 className="w-3 h-3" /> Tamamla</Button>
                     )}

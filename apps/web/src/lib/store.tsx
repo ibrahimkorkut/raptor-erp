@@ -190,7 +190,7 @@ export function RaptorProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50">
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 sm:max-w-md z-50">
           <div
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg border flex items-center gap-2 ${
               toast.kind === 'ok'
@@ -198,8 +198,8 @@ export function RaptorProvider({ children }: { children: React.ReactNode }) {
                 : 'bg-red-950 text-red-200 border-red-800'
             }`}
           >
-            <span className={`w-2 h-2 rounded-full ${toast.kind === 'ok' ? 'bg-[#4ade80]' : 'bg-red-400'}`} />
-            {toast.message}
+            <span className={`w-2 h-2 rounded-full shrink-0 ${toast.kind === 'ok' ? 'bg-[#4ade80]' : 'bg-red-400'}`} />
+            <span className="break-words min-w-0">{toast.message}</span>
           </div>
         </div>
       )}

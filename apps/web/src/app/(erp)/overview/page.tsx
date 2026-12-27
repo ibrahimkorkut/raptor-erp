@@ -96,7 +96,7 @@ export default function OverviewPage() {
       />
 
       {data?.is_demo && (
-        <div className="px-4 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-3 text-xs">
+        <div className="px-3.5 sm:px-4 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 text-xs">
           <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
             <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
             <span>
@@ -114,14 +114,14 @@ export default function OverviewPage() {
 
       {/* Top KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Card className="p-5">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t('dashboard.revenue')}</span>
             <span className="p-2 rounded-xl bg-emerald-50 dark:bg-[#1b2f1e] text-[#1b4327] dark:text-[#4ade80]">
               <TrendingUp className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white font-mono">
+          <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white font-mono truncate">
             {isLoading ? '—' : formatMoney(data?.revenue, currency, locale)}
           </div>
           <div className="text-[11px] text-emerald-600 dark:text-[#4ade80] font-medium mt-1">
@@ -129,14 +129,14 @@ export default function OverviewPage() {
           </div>
         </Card>
 
-        <Card className="p-5">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t('dashboard.expenses')}</span>
             <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300">
               <TrendingDown className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white font-mono">
+          <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white font-mono truncate">
             {isLoading ? '—' : formatMoney(data?.expenses, currency, locale)}
           </div>
           <div className="text-[11px] text-slate-500 mt-1">
@@ -144,14 +144,14 @@ export default function OverviewPage() {
           </div>
         </Card>
 
-        <Card className="p-5">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t('dashboard.netProfit')}</span>
             <span className="p-2 rounded-xl bg-[#111612] text-[#a3e635]">
               <Wallet className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white font-mono">
+          <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white font-mono truncate">
             {isLoading ? '—' : formatMoney(data?.net_profit, currency, locale)}
           </div>
           <div className="text-[11px] text-emerald-600 dark:text-[#a3e635] font-medium mt-1">
@@ -159,14 +159,14 @@ export default function OverviewPage() {
           </div>
         </Card>
 
-        <Card className="p-5">
+        <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t('dashboard.inventoryValue')}</span>
             <span className="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300">
               <Boxes className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white font-mono">
+          <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white font-mono truncate">
             {isLoading ? '—' : formatMoney(data?.inventory_value, currency, locale)}
           </div>
           <div className="text-[11px] text-amber-600 dark:text-amber-300 font-medium mt-1">
@@ -225,7 +225,13 @@ export default function OverviewPage() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.18} />
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} width={70} />
+                  <YAxis
+                    tick={{ fontSize: 11 }}
+                    width={54}
+                    tickFormatter={(v: number) =>
+                      v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : v >= 1_000 ? `${Math.round(v / 1_000)}K` : String(v)
+                    }
+                  />
                   <Tooltip />
                   <Area type="monotone" dataKey="revenue" name="Gelir" stroke="#1b4327" strokeWidth={2.5} fill="url(#revGrad)" />
                   <Area type="monotone" dataKey="expenses" name="Gider" stroke="#f59e0b" strokeWidth={2} fill="url(#expGrad)" />
@@ -301,7 +307,7 @@ export default function OverviewPage() {
                 Tümü →
               </Link>
             </div>
-            <table className="w-full text-xs">
+            <table className="w-full min-w-[520px] text-xs">
               <thead>
                 <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
                   <th className="py-2 pr-3">Sipariş No</th>

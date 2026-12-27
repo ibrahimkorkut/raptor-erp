@@ -117,7 +117,7 @@ export default function FinancePage() {
 
       {tab === 'invoices' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[700px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">Fatura No</th>
@@ -167,7 +167,7 @@ export default function FinancePage() {
 
       {tab === 'accounts' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[560px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">Hesap Kodu</th>
@@ -192,7 +192,7 @@ export default function FinancePage() {
 
       {tab === 'journals' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[560px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">Fiş No</th>
@@ -240,7 +240,7 @@ export default function FinancePage() {
 
       {tab === 'trial' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[560px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">Kod</th>
@@ -272,7 +272,7 @@ export default function FinancePage() {
             <option value="PURCHASE">Alış Faturası (PURCHASE)</option>
           </Select>
           <Input required placeholder="Cari Ünvanı" value={invForm.party_name} onChange={(e) => setInvForm({ ...invForm, party_name: e.target.value })} />
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <Input type="number" required placeholder="Ara Toplam" value={invForm.subtotal} onChange={(e) => setInvForm({ ...invForm, subtotal: e.target.value })} />
             <Input type="number" placeholder="KDV %" value={invForm.tax_rate} onChange={(e) => setInvForm({ ...invForm, tax_rate: e.target.value })} />
             <Select value={invForm.currency} onChange={(e) => setInvForm({ ...invForm, currency: e.target.value })}>

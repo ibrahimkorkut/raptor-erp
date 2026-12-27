@@ -68,12 +68,12 @@ export default function CrmPage() {
       ]} />
 
       {tab === 'pipeline' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 md:flex md:overflow-x-auto md:pb-2 xl:grid xl:grid-cols-5 xl:overflow-visible gap-3">
           {STAGES.map((stage, idx) => {
             const col = opps.filter((o) => o.stage === stage);
             const sum = col.reduce((s, o) => s + Number(o.expected_value), 0);
             return (
-              <div key={stage} className="rounded-2xl bg-slate-100/70 dark:bg-[#0e140f] border border-slate-200/70 dark:border-[#1f2b22] p-3 space-y-2.5">
+              <div key={stage} className="rounded-2xl bg-slate-100/70 dark:bg-[#0e140f] border border-slate-200/70 dark:border-[#1f2b22] p-3 space-y-2.5 md:min-w-[240px] md:flex-1 xl:min-w-0">
                 <div className="flex items-center justify-between px-1">
                   <Badge tone={statusTone(stage)}>{stage}</Badge>
                   <span className="text-[11px] font-mono font-bold text-slate-500">{col.length}</span>
@@ -109,7 +109,7 @@ export default function CrmPage() {
 
       {tab === 'leads' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[560px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">İsim</th>

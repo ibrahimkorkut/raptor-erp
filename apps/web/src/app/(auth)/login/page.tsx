@@ -60,9 +60,9 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen grid lg:grid-cols-12 bg-[#f8fafc] dark:bg-[#0b0f0c]">
       {/* Left Signature Raptor Panel */}
-      <div className="lg:col-span-6 bg-[#111612] text-white p-10 lg:p-16 flex flex-col justify-between border-r border-[#1c261e] relative overflow-hidden">
+      <div className="order-2 lg:order-1 lg:col-span-6 bg-[#111612] text-white p-6 sm:p-10 lg:p-16 flex flex-col justify-between border-t lg:border-t-0 lg:border-r border-[#1c261e] relative overflow-hidden">
         <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#1b4327]/35 blur-3xl pointer-events-none" />
-        <div className="flex items-center gap-3 relative z-10">
+        <div className="hidden lg:flex items-center gap-3 relative z-10">
           <RaptorPixelHead className="w-11 h-9" chomping eatingDots />
           <div>
             <div className="text-xl font-extrabold tracking-tight">
@@ -72,12 +72,12 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="space-y-6 my-12 relative z-10">
+        <div className="space-y-5 sm:space-y-6 my-6 lg:my-12 relative z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1b2f1e] border border-[#2c4d31] text-[#a3e635] text-xs font-semibold">
             <span className="w-2 h-2 rounded-full bg-[#4ade80] animate-pulse" />
             Rust Axum · Supabase PostgreSQL RLS · Next.js 15
           </div>
-          <h1 className="text-4xl font-extrabold tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
             SAP &amp; Odoo gücü,<br />
             <span className="text-[#a3e635]">Bursa sanayisine</span> özel hız.
           </h1>
@@ -107,8 +107,17 @@ export default function LoginPage() {
       </div>
 
       {/* Right Login Form */}
-      <div className="lg:col-span-6 flex items-center justify-center p-6 lg:p-12">
-        <div className="w-full max-w-md space-y-6">
+      <div className="order-1 lg:order-2 lg:col-span-6 flex items-center justify-center p-5 sm:p-8 lg:p-12">
+        <div className="w-full max-w-md space-y-5 sm:space-y-6">
+          <div className="flex lg:hidden items-center gap-2.5 pb-1">
+            <RaptorPixelHead className="w-9 h-8" chomping eatingDots />
+            <div>
+              <div className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                RAPTOR <span className="text-[#1b4327] dark:text-[#a3e635]">ERP</span>
+              </div>
+              <div className="text-[11px] text-slate-500 font-medium">Engineered in Bursa. Built for Business.</div>
+            </div>
+          </div>
           <div>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Kurumsal Giriş</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -121,7 +130,7 @@ export default function LoginPage() {
             <div className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
               DEMO VERİ ORTAMI — Hızlı Doldur (Şifre: Raptor2026!)
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => fillDemo('uludag-otomotiv', 'admin@uludagoto.com.tr')}

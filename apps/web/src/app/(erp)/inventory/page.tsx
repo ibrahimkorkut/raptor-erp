@@ -78,7 +78,7 @@ export default function InventoryPage() {
 
       {tab === 'products' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[680px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">SKU</th>
@@ -112,7 +112,7 @@ export default function InventoryPage() {
 
       {tab === 'warehouses' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[560px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">Depo</th>
@@ -139,7 +139,7 @@ export default function InventoryPage() {
 
       {tab === 'movements' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[680px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">Tarih</th>
@@ -168,12 +168,12 @@ export default function InventoryPage() {
 
       <Modal open={prodModal} title="Yeni Ürün Kartı" onClose={() => setProdModal(false)}>
         <form onSubmit={(e) => { e.preventDefault(); addProduct.mutate(); }} className="space-y-3">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input required placeholder="SKU" value={prodForm.sku} onChange={(e) => setProdForm({ ...prodForm, sku: e.target.value })} />
             <Input placeholder="Barkod (EAN-13)" value={prodForm.barcode} onChange={(e) => setProdForm({ ...prodForm, barcode: e.target.value })} />
           </div>
           <Input required placeholder="Ürün Adı" value={prodForm.name} onChange={(e) => setProdForm({ ...prodForm, name: e.target.value })} />
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <Input type="number" required placeholder="Maliyet" value={prodForm.cost_price} onChange={(e) => setProdForm({ ...prodForm, cost_price: e.target.value })} />
             <Input type="number" required placeholder="Satış" value={prodForm.sale_price} onChange={(e) => setProdForm({ ...prodForm, sale_price: e.target.value })} />
             <Input type="number" placeholder="Min Stok" value={prodForm.min_stock} onChange={(e) => setProdForm({ ...prodForm, min_stock: e.target.value })} />
@@ -188,7 +188,7 @@ export default function InventoryPage() {
             <option value="">Ürün Seçin</option>
             {products.map((p) => <option key={p.id} value={p.id}>{p.sku} — {p.name}</option>)}
           </Select>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Select required value={trForm.from_warehouse_id} onChange={(e) => setTrForm({ ...trForm, from_warehouse_id: e.target.value })}>
               <option value="">Kaynak Depo</option>
               {warehouses.map((w) => <option key={w.id} value={w.id}>{w.code}</option>)}
@@ -198,7 +198,7 @@ export default function InventoryPage() {
               {warehouses.map((w) => <option key={w.id} value={w.id}>{w.code}</option>)}
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input type="number" required placeholder="Miktar" value={trForm.quantity} onChange={(e) => setTrForm({ ...trForm, quantity: e.target.value })} />
             <Input placeholder="Lot No" value={trForm.lot_number} onChange={(e) => setTrForm({ ...trForm, lot_number: e.target.value })} />
           </div>

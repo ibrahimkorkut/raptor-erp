@@ -63,7 +63,7 @@ export default function AppsLauncherPage() {
         title="Odoo Uygulama Başlatıcı"
         subtitle="RAPTOR ERP'nin tüm 18 kurumsal modülüne tek ekrandan hızlı geçiş."
         actions={
-          <div className="relative w-64">
+          <div className="relative w-full sm:w-64">
             <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Uygulama ara..." className="pl-8" />
           </div>
@@ -78,7 +78,7 @@ export default function AppsLauncherPage() {
             <Link
               key={app.key}
               href={app.href}
-              className={`group p-5 rounded-3xl bg-white dark:bg-[#131a15] border border-slate-200/80 dark:border-[#1f2b22] hover:border-[#1b4327] dark:hover:border-[#a3e635] shadow-sm hover:shadow-lg transition flex flex-col items-center text-center gap-3 ${
+              className={`group p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#131a15] border border-slate-200/80 dark:border-[#1f2b22] hover:border-[#1b4327] dark:hover:border-[#a3e635] shadow-sm hover:shadow-lg transition flex flex-col items-center text-center gap-3 ${
                 disabled ? 'opacity-45' : ''
               }`}
             >

@@ -58,7 +58,7 @@ export default function HrPage() {
 
       {tab === 'employees' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[640px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">Sicil</th>
@@ -87,7 +87,7 @@ export default function HrPage() {
 
       {tab === 'leaves' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[640px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">Personel</th>
@@ -106,7 +106,7 @@ export default function HrPage() {
                   <td className="p-3.5 text-slate-500">{formatDate(l.start_date, locale)} → {formatDate(l.end_date, locale)}</td>
                   <td className="p-3.5 font-mono font-bold">{l.days}</td>
                   <td className="p-3.5"><Badge tone={statusTone(l.status)}>{l.status}</Badge></td>
-                  <td className="p-3.5 text-right space-x-1">
+                  <td className="p-3.5 text-right space-x-1 whitespace-nowrap">
                     {l.status === 'PENDING' && (
                       <>
                         <Button size="sm" onClick={() => decide.mutate({ id: l.id, status: 'APPROVED' })}><Check className="w-3 h-3" /> Onayla</Button>
@@ -141,7 +141,7 @@ export default function HrPage() {
             <option value="">Departman Seçin</option>
             {depts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </Select>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input type="number" required placeholder="Maaş" value={empForm.base_salary} onChange={(e) => setEmpForm({ ...empForm, base_salary: e.target.value })} />
             <Select value={empForm.shift_code} onChange={(e) => setEmpForm({ ...empForm, shift_code: e.target.value })}>
               <option value="DAY_08_17">DAY_08_17</option>

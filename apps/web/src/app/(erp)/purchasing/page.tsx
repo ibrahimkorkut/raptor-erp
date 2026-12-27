@@ -72,7 +72,7 @@ export default function PurchasingPage() {
 
       {tab === 'orders' ? (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[620px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">PO No</th>
@@ -105,7 +105,7 @@ export default function PurchasingPage() {
         </Card>
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[540px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">Kod</th>
@@ -152,7 +152,7 @@ export default function PurchasingPage() {
             <option value="">Ürün Seçin</option>
             {products.map((p) => <option key={p.id} value={p.id}>{p.sku} — {p.name}</option>)}
           </Select>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input type="number" required placeholder="Miktar" value={poForm.qty} onChange={(e) => setPoForm({ ...poForm, qty: e.target.value })} />
             <Input type="number" required placeholder="Birim Maliyet" value={poForm.unit_cost} onChange={(e) => setPoForm({ ...poForm, unit_cost: e.target.value })} />
           </div>

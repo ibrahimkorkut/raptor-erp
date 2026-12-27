@@ -130,7 +130,7 @@ export default function ProjectsPage() {
 
       {tab === 'timesheets' && (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[560px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
                 <th className="p-3.5">Tarih</th>
@@ -162,7 +162,7 @@ export default function ProjectsPage() {
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
           <Input required placeholder="Görev başlığı" value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input placeholder="Atanan kişi" value={taskForm.assignee_name} onChange={(e) => setTaskForm({ ...taskForm, assignee_name: e.target.value })} />
             <Input type="number" placeholder="Plan saat" value={taskForm.planned_hours} onChange={(e) => setTaskForm({ ...taskForm, planned_hours: e.target.value })} />
           </div>
@@ -180,7 +180,7 @@ export default function ProjectsPage() {
             <option value="">Görev (opsiyonel)</option>
             {tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
           </Select>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input required placeholder="Çalışan" value={tsForm.employee_name} onChange={(e) => setTsForm({ ...tsForm, employee_name: e.target.value })} />
             <Input type="number" step="0.5" required placeholder="Saat" value={tsForm.hours} onChange={(e) => setTsForm({ ...tsForm, hours: e.target.value })} />
           </div>

@@ -78,7 +78,7 @@ export default function SalesPage() {
 
       {tab === 'orders' ? (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[700px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">No</th>
@@ -123,7 +123,7 @@ export default function SalesPage() {
         </Card>
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[560px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">Kod</th>
@@ -152,7 +152,7 @@ export default function SalesPage() {
         <form onSubmit={(e) => { e.preventDefault(); addCust.mutate(); }} className="space-y-3">
           <Input required placeholder="Müşteri Kodu (örn. MUS-010)" value={custForm.code} onChange={(e) => setCustForm({ ...custForm, code: e.target.value })} />
           <Input required placeholder="Firma Ünvanı" value={custForm.name} onChange={(e) => setCustForm({ ...custForm, name: e.target.value })} />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input placeholder="Şehir" value={custForm.city} onChange={(e) => setCustForm({ ...custForm, city: e.target.value })} />
             <Select value={custForm.currency} onChange={(e) => setCustForm({ ...custForm, currency: e.target.value })}>
               <option value="TRY">TRY</option>
@@ -181,7 +181,7 @@ export default function SalesPage() {
             <option value="">Ürün Seçin</option>
             {products.map((p) => <option key={p.id} value={p.id}>{p.sku} — {p.name}</option>)}
           </Select>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input type="number" required placeholder="Miktar" value={ordForm.qty} onChange={(e) => setOrdForm({ ...ordForm, qty: e.target.value })} />
             <Input type="number" required placeholder="Birim Fiyat" value={ordForm.unit_price} onChange={(e) => setOrdForm({ ...ordForm, unit_price: e.target.value })} />
           </div>

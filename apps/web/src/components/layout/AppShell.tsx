@@ -32,6 +32,8 @@ import {
   Building2,
   GitBranch,
   Globe,
+  Menu,
+  X,
 } from 'lucide-react';
 import { RaptorPixelHead } from '@/components/brand/RaptorPixelHead';
 import { CommandPalette } from './CommandPalette';
@@ -94,14 +96,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useRaptor();
 
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCmdOpen((v) => !v);
+      }
+      if (e.key === 'Escape') {
+        setMobileNavOpen(false);
+        setNotifOpen(false);
       }
     };
     window.addEventListener('keydown', handler);
@@ -134,11 +145,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex bg-[#f8fafc] dark:bg-[#0b0f0c]">
-      {/* Signature Raptor Dark Forest Sidebar */}
+      {/* Signature Raptor Dark Forest Sidebar (Desktop) */}
       <aside
         className={`${
           collapsed ? 'w-[72px]' : 'w-64'
-        } bg-[#111612] text-slate-300 border-r border-[#1c261e] flex flex-col justify-between flex-shrink-0 transition-all duration-200 sticky top-0 h-screen select-none`}
+        } hidden lg:flex bg-[#111612] text-slate-300 border-r border-[#1c261e] flex-col justify-between flex-shrink-0 transition-all duration-200 sticky top-0 h-screen select-none`}
       >
         <div className="flex flex-col min-h-0">
           {/* Brand Header */}
@@ -226,37 +237,184 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
+      {/* Mobile / Tablet Off-Canvas Drawer */}
+      {mobileNavOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-[#111612] text-slate-300 border-r border-[#1c261e] flex flex-col justify-between lg:hidden select-none shadow-2xl">
+            <div className="flex flex-col min-h-0 flex-1">
+              <div className="h-14 px-4 flex items-center justify-between border-b border-[#1c261e] shrink-0">
+                <Link href="/overview" onClick={() => setMobileNavOpen(false)} className="flex items-center gap-2.5 overflow-hidden">
+                  <RaptorPixelHead
+                    className="w-8 h-7 flex-shrink-0"
+                    chomping={isFetching > 0}
+                    eatingDots={isFetching > 0}
+                    speed="fast"
+                  />
+                  <div className="leading-tight truncate">
+                    <div className="text-sm font-extrabold tracking-tight text-white">
+                      RAPTOR <span className="text-[#a3e635]">ERP</span>
+                    </div>
+                    <div className="text-[10px] text-[#6b7c6e] font-medium truncate">Bursa Enterprise SaaS</div>
+                  </div>
+                </Link>
+                <button
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-label="Close menu"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1b2f1e] transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Mobile Workspace Controls */}
+              <div className="px-3 py-2.5 border-b border-[#1c261e] space-y-2 shrink-0">
+                {companies.length > 0 && (
+                  <div className="flex items-center gap-1.5 bg-[#162017] border border-[#223325] rounded-xl px-2.5 py-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-[#4ade80] shrink-0" />
+                    <select
+                      value={selectedCompanyId}
+                      onChange={(e) => setSelectedCompanyId(e.target.value)}
+                      className="bg-transparent text-xs font-medium text-slate-100 focus:outline-none w-full min-w-0"
+                    >
+                      {companies.map((c) => (
+                        <option key={c.id} value={c.id} className="bg-[#131a15]">
+                          {c.legal_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  {companyBranches.length > 0 && (
+                    <div className="flex items-center gap-1.5 bg-[#162017] border border-[#223325] rounded-xl px-2.5 py-1.5 flex-1 min-w-0">
+                      <GitBranch className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <select
+                        value={selectedBranchId}
+                        onChange={(e) => setSelectedBranchId(e.target.value)}
+                        className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none w-full min-w-0"
+                      >
+                        {companyBranches.map((b) => (
+                          <option key={b.id} value={b.id} className="bg-[#131a15]">
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <select
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value as SupportedCurrency)}
+                    className="bg-[#162017] border border-[#223325] rounded-xl px-2 py-1.5 text-[11px] font-mono font-bold text-[#a3e635] focus:outline-none shrink-0"
+                  >
+                    <option value="TRY" className="bg-[#131a15]">TRY ₺</option>
+                    <option value="EUR" className="bg-[#131a15]">EUR €</option>
+                    <option value="USD" className="bg-[#131a15]">USD $</option>
+                  </select>
+                </div>
+              </div>
+
+              <nav className="p-3 space-y-1 overflow-y-auto flex-1">
+                <div className="px-2.5 pb-1.5 text-[10px] font-bold text-[#617164] uppercase tracking-wider">
+                  {locale === 'tr-TR' ? 'Kurumsal Modüller' : 'Enterprise Modules'}
+                </div>
+                {visibleNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      onClick={() => setMobileNavOpen(false)}
+                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition ${
+                        active
+                          ? 'bg-[#1b2f1e] text-white font-semibold border border-[#2a472e]'
+                          : 'text-[#9aa79c] hover:text-white hover:bg-[#162017] border border-transparent'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Icon className={`w-4 h-4 flex-shrink-0 ${active ? 'text-[#a3e635]' : 'text-[#4ade80]/80'}`} />
+                        <span className="truncate">{t(item.labelKey)}</span>
+                      </div>
+                      {active && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#a3e635] text-[#0f1710] font-bold shrink-0">
+                          {item.tcode}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="p-3 border-t border-[#1c261e] space-y-2 shrink-0">
+              <div className="px-3 py-2.5 rounded-xl bg-[#162017] border border-[#223325]">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#4ade80] uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e] animate-pulse" />
+                  {user.industry_profile.replace('_', ' ')}
+                </div>
+                <div className="text-xs font-semibold text-white truncate mt-1">{user.tenant_name}</div>
+                <div className="text-[10px] text-slate-400 truncate">{user.email}</div>
+              </div>
+              <button
+                onClick={logout}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-red-300 hover:bg-red-950/30 transition"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>{t('auth.logout')}</span>
+              </button>
+            </div>
+          </aside>
+        </>
+      )}
+
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="h-16 bg-white/90 dark:bg-[#0e140f]/90 backdrop-blur border-b border-slate-200/80 dark:border-[#1f2b22] px-5 flex items-center justify-between gap-4 sticky top-0 z-30">
-          {/* Left: Breadcrumb + Demo Pill */}
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
-              <span className="font-semibold text-slate-900 dark:text-white">{t(activeItem.labelKey)}</span>
-              <span className="text-slate-300 dark:text-slate-700">/</span>
-              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#1a241d] text-[#1b4327] dark:text-[#a3e635]">
+        <header className="h-14 sm:h-16 bg-white/90 dark:bg-[#0e140f]/90 backdrop-blur border-b border-slate-200/80 dark:border-[#1f2b22] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3 sticky top-0 z-30">
+          {/* Left: Hamburger + Breadcrumb + Demo Pill */}
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+            <button
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open menu"
+              className="lg:hidden p-2 -ml-1 rounded-xl border border-slate-200 dark:border-[#243227] bg-slate-50 dark:bg-[#131a15] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1b271e] transition shrink-0"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 min-w-0">
+              <span className="font-semibold text-slate-900 dark:text-white truncate">{t(activeItem.labelKey)}</span>
+              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">/</span>
+              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#1a241d] text-[#1b4327] dark:text-[#a3e635] shrink-0 whitespace-nowrap">
                 {activeItem.tcode}
               </span>
             </div>
             {user.is_demo && (
-              <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                {t('topbar.demoBadge')}
-              </span>
+              <>
+                <span className="hidden md:inline-flex 2xl:hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 whitespace-nowrap shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  DEMO
+                </span>
+                <span className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 whitespace-nowrap shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  {t('topbar.demoBadge')}
+                </span>
+              </>
             )}
           </div>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Company Selector */}
             {companies.length > 0 && (
-              <div className="hidden xl:flex items-center gap-1.5 bg-slate-50 dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-xl px-2.5 py-1">
-                <Building2 className="w-3.5 h-3.5 text-[#1b4327] dark:text-[#4ade80]" />
+              <div className="hidden xl:flex items-center gap-1.5 bg-slate-50 dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-xl px-2.5 py-1 shrink-0">
+                <Building2 className="w-3.5 h-3.5 text-[#1b4327] dark:text-[#4ade80] shrink-0" />
                 <select
                   value={selectedCompanyId}
                   onChange={(e) => setSelectedCompanyId(e.target.value)}
-                  className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none max-w-[170px]"
+                  className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none max-w-[140px] 2xl:max-w-[170px]"
                 >
                   {companies.map((c) => (
                     <option key={c.id} value={c.id} className="dark:bg-[#131a15]">
@@ -269,8 +427,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* Branch Selector */}
             {companyBranches.length > 0 && (
-              <div className="hidden 2xl:flex items-center gap-1.5 bg-slate-50 dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-xl px-2.5 py-1">
-                <GitBranch className="w-3.5 h-3.5 text-slate-400" />
+              <div className="hidden 2xl:flex items-center gap-1.5 bg-slate-50 dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-xl px-2.5 py-1 shrink-0">
+                <GitBranch className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <select
                   value={selectedBranchId}
                   onChange={(e) => setSelectedBranchId(e.target.value)}
@@ -288,11 +446,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* ⌘K T-Code Search Trigger */}
             <button
               onClick={() => setCmdOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 bg-slate-100/80 dark:bg-[#131a15] hover:bg-slate-200/70 dark:hover:bg-[#1b271e] border border-slate-200 dark:border-[#243227] rounded-xl text-xs text-slate-500 dark:text-slate-400 transition"
+              aria-label="Search T-Code"
+              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 bg-slate-100/80 dark:bg-[#131a15] hover:bg-slate-200/70 dark:hover:bg-[#1b271e] border border-slate-200 dark:border-[#243227] rounded-xl text-xs text-slate-500 dark:text-slate-400 transition whitespace-nowrap shrink-0"
             >
-              <Search className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t('topbar.search')}</span>
-              <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-[#0b0f0c] border border-slate-200 dark:border-[#27362a] text-slate-500">
+              <Search className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline max-w-[120px] 2xl:max-w-none truncate">{t('topbar.search')}</span>
+              <kbd className="hidden sm:inline font-mono text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-[#0b0f0c] border border-slate-200 dark:border-[#27362a] text-slate-500">
                 ⌘K
               </kbd>
             </button>
@@ -301,7 +460,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as SupportedCurrency)}
-              className="hidden sm:block bg-slate-50 dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-xl px-2 py-1.5 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 focus:outline-none"
+              className="hidden sm:block bg-slate-50 dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-xl px-2 py-1.5 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 focus:outline-none shrink-0"
             >
               <option value="TRY" className="dark:bg-[#131a15]">TRY ₺</option>
               <option value="EUR" className="dark:bg-[#131a15]">EUR €</option>
@@ -311,24 +470,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* Language Switcher */}
             <button
               onClick={() => setLocale(locale === 'tr-TR' ? 'en-US' : 'tr-TR')}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#243227] bg-slate-50 dark:bg-[#131a15] text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1b271e] transition"
+              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#243227] bg-slate-50 dark:bg-[#131a15] text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1b271e] transition whitespace-nowrap shrink-0"
               title="Toggle language (TR/EN)"
             >
-              <Globe className="w-3.5 h-3.5 text-[#1b4327] dark:text-[#4ade80]" />
+              <Globe className="w-3.5 h-3.5 text-[#1b4327] dark:text-[#4ade80] shrink-0" />
               {locale === 'tr-TR' ? 'TR' : 'EN'}
             </button>
 
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-xl border border-slate-200 dark:border-[#243227] bg-slate-50 dark:bg-[#131a15] text-slate-700 dark:text-[#a3e635] hover:bg-slate-100 dark:hover:bg-[#1b271e] transition"
+              className="p-2 rounded-xl border border-slate-200 dark:border-[#243227] bg-slate-50 dark:bg-[#131a15] text-slate-700 dark:text-[#a3e635] hover:bg-slate-100 dark:hover:bg-[#1b271e] transition shrink-0"
               title="Toggle light/dark mode"
             >
               {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
             </button>
 
             {/* Notifications Popover */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 onClick={() => setNotifOpen((v) => !v)}
                 className="p-2 rounded-xl border border-slate-200 dark:border-[#243227] bg-slate-50 dark:bg-[#131a15] text-slate-700 dark:text-slate-200 relative"
@@ -337,7 +496,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#22c55e]" />
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-2xl shadow-xl p-3 z-40">
+                <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-2xl shadow-xl p-3 z-40">
                   <div className="text-xs font-bold text-slate-900 dark:text-white mb-2">
                     {locale === 'tr-TR' ? 'Sistem Bildirimleri' : 'System Notifications'}
                   </div>
@@ -358,7 +517,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-6 max-w-[1600px] w-full mx-auto">{children}</main>
+        <main className="flex-1 p-3.5 sm:p-5 lg:p-6 max-w-[1600px] w-full mx-auto min-w-0">{children}</main>
       </div>
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />

@@ -2,7 +2,10 @@
 
 import React from 'react';
 import { clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 import { X } from 'lucide-react';
+
+const cn = (...inputs: Parameters<typeof clsx>) => twMerge(clsx(inputs));
 
 export function Button({
   children,
@@ -25,7 +28,7 @@ export function Button({
   return (
     <button
       {...props}
-      className={clsx(
+      className={cn(
         'inline-flex items-center justify-center gap-1.5 font-semibold rounded-xl transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap',
         styles,
         sz,
@@ -46,7 +49,7 @@ export function Card({
 }) {
   return (
     <div
-      className={clsx(
+      className={cn(
         'bg-white dark:bg-[#131a15] border border-slate-200/80 dark:border-[#1f2b22] rounded-2xl shadow-sm',
         className
       )}
@@ -72,7 +75,7 @@ export function Badge({
     neutral: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-[#1a241d] dark:text-slate-300 dark:border-[#263529]',
   }[tone];
   return (
-    <span className={clsx('inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap', cls)}>
+    <span className={cn('inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap', cls)}>
       {children}
     </span>
   );
@@ -91,7 +94,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       {...props}
-      className={clsx(
+      className={cn(
         'w-full bg-white dark:bg-[#0e140f] border border-slate-200 dark:border-[#253328] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[#1b4327] dark:focus:border-[#a3e635] focus:ring-1 focus:ring-[#1b4327] dark:focus:ring-[#a3e635] transition',
         className
       )}
@@ -103,7 +106,7 @@ export function Select({ className, children, ...props }: React.SelectHTMLAttrib
   return (
     <select
       {...props}
-      className={clsx(
+      className={cn(
         'w-full bg-white dark:bg-[#0e140f] border border-slate-200 dark:border-[#253328] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1b4327] dark:focus:border-[#a3e635] transition',
         className
       )}
@@ -126,15 +129,15 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-2 sm:p-4">
       <div className="w-full max-w-lg bg-white dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-2xl shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-[#1f2b22]">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-[#1f2b22]">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
           <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1d2820] text-slate-500">
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-5 max-h-[80vh] overflow-y-auto">{children}</div>
+        <div className="p-4 sm:p-5 max-h-[82vh] overflow-y-auto">{children}</div>
       </div>
     </div>
   );
@@ -150,13 +153,13 @@ export function Tabs({
   onChange: (key: string) => void;
 }) {
   return (
-    <div className="flex items-center gap-1 p-1 bg-slate-100/80 dark:bg-[#111612] border border-slate-200/70 dark:border-[#1f2b22] rounded-xl w-fit flex-wrap">
+    <div className="flex items-center gap-1 p-1 bg-slate-100/80 dark:bg-[#111612] border border-slate-200/70 dark:border-[#1f2b22] rounded-xl w-fit max-w-full overflow-x-auto flex-nowrap">
       {items.map((item) => (
         <button
           key={item.key}
           onClick={() => onChange(item.key)}
-          className={clsx(
-            'px-3 py-1.5 rounded-lg text-xs font-semibold transition',
+          className={cn(
+            'px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0',
             active === item.key
               ? 'bg-white dark:bg-[#1b2f1e] text-[#1b4327] dark:text-[#a3e635] shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -179,9 +182,9 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
+    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 mb-5">
+      <div className="min-w-0">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white break-words">{title}</h1>
         {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-2 flex-wrap no-print">{actions}</div>}

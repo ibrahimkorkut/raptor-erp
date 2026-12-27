@@ -104,9 +104,9 @@ export default function IntegrationsPage() {
           <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <KeyRound className="w-4 h-4 text-[#1b4327] dark:text-[#a3e635]" /> Tenant API Anahtarları
           </h2>
-          <form onSubmit={(e) => { e.preventDefault(); if (keyName.trim()) addKey.mutate(); }} className="flex gap-2">
-            <Input placeholder="Anahtar adı (örn. WMS Mobil)" value={keyName} onChange={(e) => setKeyName(e.target.value)} className="w-56" />
-            <Button type="submit">Oluştur</Button>
+          <form onSubmit={(e) => { e.preventDefault(); if (keyName.trim()) addKey.mutate(); }} className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <Input placeholder="Anahtar adı (örn. WMS Mobil)" value={keyName} onChange={(e) => setKeyName(e.target.value)} className="w-full sm:w-56" />
+            <Button type="submit" className="shrink-0">Oluştur</Button>
           </form>
         </div>
 
@@ -116,30 +116,32 @@ export default function IntegrationsPage() {
           </div>
         )}
 
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
-              <th className="py-2">Ad</th>
-              <th className="py-2">Prefix</th>
-              <th className="py-2">Durum</th>
-              <th className="py-2 text-right">İşlem</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-[#1a241d]">
-            {keys.map((k) => (
-              <tr key={k.id}>
-                <td className="py-2.5 font-semibold">{k.name}</td>
-                <td className="py-2.5 font-mono text-slate-500">{k.key_prefix}…</td>
-                <td className="py-2.5">{k.revoked_at ? <Badge tone="red">REVOKED</Badge> : <Badge tone="green">ACTIVE</Badge>}</td>
-                <td className="py-2.5 text-right">
-                  {!k.revoked_at && (
-                    <Button size="sm" variant="ghost" onClick={() => revokeKey.mutate(k.id)}><Trash2 className="w-3 h-3" /> İptal</Button>
-                  )}
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[480px] text-xs">
+            <thead>
+              <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22]">
+                <th className="py-2 pr-3">Ad</th>
+                <th className="py-2 pr-3">Prefix</th>
+                <th className="py-2 pr-3">Durum</th>
+                <th className="py-2 text-right">İşlem</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-[#1a241d]">
+              {keys.map((k) => (
+                <tr key={k.id}>
+                  <td className="py-2.5 pr-3 font-semibold">{k.name}</td>
+                  <td className="py-2.5 pr-3 font-mono text-slate-500 whitespace-nowrap">{k.key_prefix}…</td>
+                  <td className="py-2.5 pr-3">{k.revoked_at ? <Badge tone="red">REVOKED</Badge> : <Badge tone="green">ACTIVE</Badge>}</td>
+                  <td className="py-2.5 text-right whitespace-nowrap">
+                    {!k.revoked_at && (
+                      <Button size="sm" variant="ghost" onClick={() => revokeKey.mutate(k.id)}><Trash2 className="w-3 h-3" /> İptal</Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
     </div>
   );

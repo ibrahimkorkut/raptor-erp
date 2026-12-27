@@ -62,7 +62,7 @@ export default function ManufacturingPage() {
 
       {tab === 'wo' ? (
         <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[720px] text-xs">
             <thead>
               <tr className="text-left text-slate-500 border-b border-slate-100 dark:border-[#1f2b22] bg-slate-50/70 dark:bg-[#0e140f]">
                 <th className="p-3.5">İş Emri</th>
@@ -85,7 +85,7 @@ export default function ManufacturingPage() {
                   <td className="p-3.5 text-right font-mono">{formatNumber(w.completed_qty, locale)} / {formatNumber(w.planned_qty, locale)}</td>
                   <td className="p-3.5 text-slate-500">{formatDate(w.due_date, locale)}</td>
                   <td className="p-3.5"><Badge tone={statusTone(w.status)}>{w.status}</Badge></td>
-                  <td className="p-3.5 text-right space-x-1">
+                  <td className="p-3.5 text-right space-x-1 whitespace-nowrap">
                     {w.status === 'PLANNED' && (
                       <Button size="sm" variant="secondary" onClick={() => advance.mutate({ id: w.id, status: 'IN_PROGRESS' })}><Play className="w-3 h-3" /> Başlat</Button>
                     )}

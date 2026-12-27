@@ -76,21 +76,21 @@ function ChatterDrawer({
         className="w-full max-w-md h-full bg-white dark:bg-[#111612] border-l border-slate-200 dark:border-[#223325] shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1c261e] flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-[#a3e635]" />
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 dark:border-[#1c261e] flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+              <MessageSquare className="w-4 h-4 text-[#a3e635] shrink-0" />
               Odoo Chatter · <span className="font-mono text-xs text-[#1b4327] dark:text-[#a3e635]">{entityType}</span>
             </h3>
             <p className="text-[11px] text-slate-500">Mesajlar, iç notlar ve aktivite günlüğü</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1c261e]">
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1c261e] shrink-0">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Type Switcher */}
-        <div className="px-5 pt-3 flex gap-1.5">
+        <div className="px-4 sm:px-5 pt-3 flex flex-wrap gap-1.5">
           {([
             ['COMMENT', 'Mesaj', MessageSquare],
             ['INTERNAL_NOTE', 'İç Not', StickyNote],
@@ -117,7 +117,7 @@ function ChatterDrawer({
             e.preventDefault();
             if (body.trim()) post.mutate();
           }}
-          className="p-5 border-b border-slate-100 dark:border-[#1c261e] space-y-2.5"
+          className="p-4 sm:p-5 border-b border-slate-100 dark:border-[#1c261e] space-y-2.5"
         >
           <textarea
             value={body}
@@ -137,7 +137,7 @@ function ChatterDrawer({
           </Button>
         </form>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-3">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
           {msgs.length === 0 ? (
             <div className="text-center text-xs text-slate-400 py-8">Henüz chatter kaydı yok.</div>
           ) : (
