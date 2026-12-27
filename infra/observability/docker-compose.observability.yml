@@ -1,0 +1,17 @@
+# Optional observability profile. Usage:
+#   docker compose -f infra/docker/docker-compose.yml -f infra/observability/docker-compose.observability.yml up -d
+services:
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ../observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["9090:9090"]
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+    ports: ["3001:3000"]
+    depends_on: [prometheus]
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.114.0
+    ports: ["4317:4317", "4318:4318"]

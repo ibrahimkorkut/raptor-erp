@@ -200,7 +200,8 @@ Latest verified QA results across every layer (full details in [docs/TEST_REPORT
 
 | Suite | Result |
 |---|---|
-| **Rust Unit Tests** | **8 / 8 PASS** |
+| **Rust Unit Tests** | **17 / 17 PASS** |
+| **Live Supabase Integration Suites** (RLS, Phase 2–6 E2E, 100-table FORCE RLS audit) | **6 / 6 PASS** |
 | **Live Supabase PostgreSQL RLS Isolation** | **1 / 1 PASS** |
 | **Live Rust API E2E** | **24 / 24 PASS** |
 | **Playwright E2E** (live GitHub Pages) | **6 / 6 PASS** |

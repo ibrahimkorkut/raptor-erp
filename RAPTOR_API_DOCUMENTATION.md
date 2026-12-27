@@ -127,3 +127,9 @@ JSON error payload with HTTP status (`400`, `401`, `403`, `404`, `429`, `500`) a
 - **Phase 2**: Annotate `auth` (full), `audit`, `approvals`, `notifications`, `search`, and `sessions` with `#[utoipa::path]` + `ToSchema`.
 - **Phases 3–5**: Add `utoipa` specs alongside each new module (`workflows`, `copilot`, `bi`, `connect`, `mes`, `oee`, `traceability`).
 - **Phase 6**: Enforce CI check asserting every router path appears in `/api/openapi.json`.
+
+
+## Phase 6 Addendum — Observability
+
+- `GET /api/v1/metrics` — public Prometheus text exposition (`text/plain; version=0.0.4`). Gauges: `raptor_info`, `raptor_uptime_seconds`, `raptor_db_up`, `raptor_db_pool_size`, `raptor_db_pool_idle`, `raptor_redis_connected`, `raptor_rabbitmq_connected`. Contains no tenant data. Restrict at the reverse proxy in production.
+- `GET /api/openapi.json` / `GET /api/docs` — OpenAPI document and Swagger UI.

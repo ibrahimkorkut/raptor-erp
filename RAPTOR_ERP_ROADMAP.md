@@ -11,11 +11,11 @@
 ```mermaid
 flowchart LR
     P1["Phase 1 (DONE)\nAudit & Architecture"]
-    P2["Phase 2\nSecurity Hardening &\nCore Enterprise"]
-    P3["Phase 3\nRAPTOR Flow, Copilot\n& Advanced BI"]
-    P4["Phase 4\nRAPTOR Studio, Connect\n& Industry Packs"]
-    P5["Phase 5\nMES, OEE, Predictive\n& Traceability"]
-    P6["Phase 6\nObservability, Perf,\nBackup & Prod Ready"]
+    P2["Phase 2 (DONE)\nSecurity Hardening &\nCore Enterprise"]
+    P3["Phase 3 (DONE)\nRAPTOR Flow, Copilot\n& Advanced BI"]
+    P4["Phase 4 (DONE)\nRAPTOR Studio, Connect\n& Industry Packs"]
+    P5["Phase 5 (DONE)\nMES, OEE, Predictive\n& Traceability"]
+    P6["Phase 6 (DONE)\nObservability, Perf,\nBackup & Prod Ready"]
     P1 --> P2 --> P3 --> P4 --> P5 --> P6
 ```
 
@@ -183,6 +183,8 @@ Upgrade manufacturing from basic BOM/work orders into a full Bursa OSB smart-fac
 - Sensor anomaly ingestion creates preventive maintenance request and notifies operator via Notification Center.
 
 ---
+
+> **Status: Phases 1–6 COMPLETED (v2.0.0).** Phase 6 delivered `/metrics`, observability compose profile, pgBackRest runbook, dynamic RLS audit (100 tenant tables, 0 violations) and E2E test 07. Not done by design: Temporal, Meilisearch/OpenSearch (pg_trgm search suffices), HttpOnly cookie mode (SEC-07), real OTel instrumentation in API code.
 
 ## Phase 6 — Quality, Observability & Production Readiness
 

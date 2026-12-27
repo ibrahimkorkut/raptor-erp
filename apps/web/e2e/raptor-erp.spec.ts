@@ -289,4 +289,41 @@ test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('07. RAPTOR 2.0 — Approvals, Flow, Copilot, Studio, Connect, Industrial, Packs', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('raptor_tour_done_v1', 'true'));
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(`${BASE}/login/`);
+    await page.getByRole('button', { name: /Uludağ Otomotiv/i }).click();
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL('**/overview/**');
+
+    for (const route of ['/approvals/', '/flows/', '/studio/', '/connect/', '/industrial/']) {
+      await page.goto(`${BASE}${route}`);
+      await page.waitForSelector('main');
+      await expect(page.locator('main h1, main h2').first()).toBeVisible();
+    }
+
+    await page.goto(`${BASE}/flows/`);
+    await expect(page.getByRole('button', { name: /Test Çalıştır/i }).first()).toBeVisible();
+
+    await page.goto(`${BASE}/studio/`);
+    await expect(page.getByText('x_kalip_bakim_karti').first()).toBeVisible();
+
+    await page.goto(`${BASE}/industrial/`);
+    await expect(page.getByText(/BOSB-PRES-01/).first()).toBeVisible();
+
+    await page.goto(`${BASE}/overview/`);
+    await page.waitForSelector('main');
+    await page.keyboard.press('Control+j');
+    await expect(page.getByRole('dialog', { name: 'RAPTOR Copilot' }).or(page.locator('[aria-label="RAPTOR Copilot"]')).first()).toBeVisible();
+
+    await page.goto(`${BASE}/settings/`);
+    await page.getByRole('button', { name: /Sektör Paketleri/i }).click();
+    await expect(page.getByText('AUTOMOTIVE_OSB').first()).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
 });

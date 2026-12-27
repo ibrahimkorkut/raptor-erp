@@ -109,3 +109,19 @@ cargo test --manifest-path apps/api/Cargo.toml --test unit_and_rls
 # Live Supabase RLS Isolation Test
 cargo test --manifest-path apps/api/Cargo.toml --test unit_and_rls -- --ignored --nocapture
 ```
+
+
+---
+
+## RAPTOR ERP 2.0 Addendum (Phases 2–6)
+
+Verified 2026-12-27 against live Supabase (migrations `0001`–`0010`):
+
+| Layer | Result |
+|---|---|
+| Rust unit tests | 17 / 17 PASS |
+| Live Supabase suites (`unit_and_rls`, `phase2`–`phase6`) | 6 / 6 PASS |
+| Dynamic RLS audit | 100 `tenant_id` tables, RLS + FORCE + policy, 0 violations |
+| `/api/v1/metrics`, `/api/openapi.json` | 200 OK |
+| Web build | `next build` static export, TypeScript clean |
+| Playwright E2E (live GitHub Pages) | see release notes; test 07 covers 2.0 screens |

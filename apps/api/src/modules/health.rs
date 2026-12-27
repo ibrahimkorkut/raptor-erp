@@ -39,6 +39,38 @@ pub async fn health_check(State(state): State<AppState>) -> Json<HealthResponse>
     })
 }
 
+/// Prometheus text exposition (v0.0.4). No tenant data, no secrets.
+pub async fn metrics(State(state): State<AppState>) -> impl axum::response::IntoResponse {
+    let db_ok = sqlx::query_scalar::<_, i32>("SELECT 1")
+        .fetch_one(&state.pool)
+        .await
+        .is_ok();
+    let redis_connected = (state.redis.mode() != "memory") as i32;
+    let mq_connected = (state.mq.mode() != "memory") as i32;
+    let body = format!(
+        "# HELP raptor_info Build information\n# TYPE raptor_info gauge\nraptor_info{{version=\"{}\"}} 1\n\
+# HELP raptor_uptime_seconds Process uptime in seconds\n# TYPE raptor_uptime_seconds counter\nraptor_uptime_seconds {}\n\
+# HELP raptor_db_up Database reachable\n# TYPE raptor_db_up gauge\nraptor_db_up {}\n\
+# HELP raptor_db_pool_size Open DB pool connections\n# TYPE raptor_db_pool_size gauge\nraptor_db_pool_size {}\n\
+# HELP raptor_db_pool_idle Idle DB pool connections\n# TYPE raptor_db_pool_idle gauge\nraptor_db_pool_idle {}\n\
+# HELP raptor_redis_connected Redis backend connected (0 = in-memory fallback)\n# TYPE raptor_redis_connected gauge\nraptor_redis_connected {}\n\
+# HELP raptor_rabbitmq_connected RabbitMQ connected (0 = in-memory fallback)\n# TYPE raptor_rabbitmq_connected gauge\nraptor_rabbitmq_connected {}\n",
+        env!("CARGO_PKG_VERSION"),
+        state.started_at.elapsed().as_secs(),
+        db_ok as i32,
+        state.pool.size(),
+        state.pool.num_idle(),
+        redis_connected,
+        mq_connected,
+    );
+    (
+        [(axum::http::header::CONTENT_TYPE, "text/plain; version=0.0.4; charset=utf-8")],
+        body,
+    )
+}
+
 pub fn router() -> Router<AppState> {
-    Router::new().route("/health", get(health_check))
+    Router::new()
+        .route("/health", get(health_check))
+        .route("/metrics", get(metrics))
 }

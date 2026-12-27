@@ -4,7 +4,15 @@ All notable changes to this project are documented in this file following [Keep 
 
 ---
 
-## [Unreleased] — v2.0.0-alpha
+## [Unreleased] — v2.0.0
+
+### Phase 6 — Observability, Backup & Production Readiness (Completed)
+- **`GET /api/v1/metrics`**: Prometheus text exposition (`raptor_info`, `raptor_uptime_seconds`, `raptor_db_up`, `raptor_db_pool_size`, `raptor_db_pool_idle`, `raptor_redis_connected`, `raptor_rabbitmq_connected`). No tenant data or secrets.
+- **`infra/observability/`**: optional Prometheus, Grafana (`:3001`) and OpenTelemetry Collector compose profile.
+- **`infra/backup/`**: pgBackRest config (encrypted repo, cipher pass via env) and `backup-restore.sh` full/diff/check/PITR runbook.
+- **Dynamic production audit** (`phase6_production_audit.rs`): every `public` table with `tenant_id` (100 tables audited, 0 violations) has RLS enabled, FORCED, and at least one policy; also checks `/metrics` and `/api/openapi.json`.
+- **Playwright E2E test 07** covers approvals, flows, Copilot drawer, studio, connect, industrial, and industry packs.
+- **Verification**: 17 Rust unit tests + 6 live Supabase integration suites, all passing.
 
 ### Phase 5 — Industrial Intelligence (MES, OEE, Predictive, Planning & Traceability) (Completed)
 - **Migration `0010_mes_oee_predictive_planning_traceability.sql`** (applied live to Supabase): 9 new `FORCE RLS` tables (`mes_work_centers`, `mes_production_events`, `mes_downtime_logs`, `maintenance_schedules`, `maintenance_cost_logs`, `iot_sensor_readings`, `production_schedules`, `traceability_lots`, `traceability_edges`), 8 industrial permissions, indexes, and Bursa OSB demo seeds.
