@@ -2,8 +2,9 @@ import { test, expect } from '@playwright/test';
 
 const BASE = (process.env.E2E_BASE_URL || 'https://ibrahimkorkut.github.io/raptor-erp').replace(/\/$/, '');
 
-test.describe('RAPTOR ERP — Full 18-Module E2E Verification', () => {
+test.describe('RAPTOR ERP — Full 24-Module E2E Verification', () => {
   test('01. Auth, Overview KPIs, Dark Mode, Language & ⌘K T-Code Palette', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('raptor_tour_done_v1', 'true'));
     const errors: string[] = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
@@ -35,6 +36,7 @@ test.describe('RAPTOR ERP — Full 18-Module E2E Verification', () => {
   });
 
   test('02. Odoo App Launcher & POS Checkout Flow', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('raptor_tour_done_v1', 'true'));
     await page.goto(`${BASE}/login/`);
     await page.getByRole('button', { name: /Uludağ Otomotiv/i }).click();
     await page.locator('button[type="submit"]').click();
@@ -43,7 +45,7 @@ test.describe('RAPTOR ERP — Full 18-Module E2E Verification', () => {
     // App Launcher
     await page.locator('aside a[href*="/apps"]').click();
     await page.waitForURL('**/apps/**');
-    await expect(page.locator('main a')).toHaveCount(18);
+    await expect(page.locator('main a')).toHaveCount(24);
     await page.getByPlaceholder('Uygulama ara...').fill('Studio');
     await expect(page.locator('main a')).toHaveCount(1);
 
@@ -57,6 +59,7 @@ test.describe('RAPTOR ERP — Full 18-Module E2E Verification', () => {
   });
 
   test('03. Core ERP Modules + Odoo Chatter + Documents E-Sign + Quality + Studio', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('raptor_tour_done_v1', 'true'));
     const errors: string[] = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
@@ -106,6 +109,7 @@ test.describe('RAPTOR ERP — Full 18-Module E2E Verification', () => {
   });
 
   test('04. Multi-Tenant Data Isolation (Uludag vs IpekYolu)', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('raptor_tour_done_v1', 'true'));
     await page.goto(`${BASE}/login/`);
     await page.getByRole('button', { name: /İpekYolu Tekstil/i }).click();
     await page.locator('button[type="submit"]').click();
@@ -117,6 +121,7 @@ test.describe('RAPTOR ERP — Full 18-Module E2E Verification', () => {
   });
 
   test('05. Responsive Layout Check (Mobile 375px & Tablet 768px)', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('raptor_tour_done_v1', 'true'));
     // Mobile 375x812
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`${BASE}/login/`);
@@ -167,5 +172,73 @@ test.describe('RAPTOR ERP — Full 18-Module E2E Verification', () => {
         }
       }
     }
+  });
+
+  test('06. First-Login Product Tour (Devam / Atla / Replay) & New Odoo Modules', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(`${BASE}/login/`);
+    await page.evaluate(() => localStorage.removeItem('raptor_tour_done_v1'));
+    await page.getByRole('button', { name: /Uludağ Otomotiv/i }).click();
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL('**/overview/**');
+
+    // Auto-launch Product Tour on Step 1 / 8
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(/1 \/ 8/)).toBeVisible();
+
+    // Advance twice with Devam
+    await dialog.getByRole('button', { name: /Devam/i }).click();
+    await expect(dialog.getByText(/2 \/ 8/)).toBeVisible();
+    await dialog.getByRole('button', { name: /Devam/i }).click();
+    await expect(dialog.getByText(/3 \/ 8/)).toBeVisible();
+
+    // Skip immediately with Atla
+    await dialog.getByRole('button', { name: /Atla/i }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // Reload -> tour must NOT reopen automatically
+    await page.reload();
+    await page.waitForSelector('main');
+    await page.waitForTimeout(450);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Replay via topbar ? button
+    await page.getByRole('button', { name: 'Product Tour' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: /Atla/i }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Visit all 6 new Odoo expansion modules
+    for (const [href, expected] of [
+      ['/discuss', 'bosb-uretim'],
+      ['/calendar', 'Marmara OEM Kalıp Revizyon Toplantısı'],
+      ['/marketing', '2027 OEM Yedek Parça Kataloğu'],
+      ['/repairs', 'RMA-BOSB01'],
+      ['/events', 'Bursa Otomotiv & Kalıp Fuarı 2027'],
+      ['/ecommerce', 'Bayi Sepeti'],
+    ] as const) {
+      await page.locator(`aside a[href*="${href}"]`).click();
+      await expect(page.getByText(expected)).toBeVisible();
+    }
+    await expect(page.getByPlaceholder('BOSB10')).toHaveValue('BOSB10');
+
+    // HR new Odoo tabs
+    await page.locator('aside a[href*="/hr"]').click();
+    await page.getByRole('button', { name: /Masraflar/i }).click();
+    await expect(page.getByText(/Stuttgart müşteri ziyareti/i)).toBeVisible();
+    await page.getByRole('button', { name: /Puantaj/i }).click();
+    await expect(page.getByText(/Check-In/i)).toBeVisible();
+    await page.getByRole('button', { name: /İşe Alım ATS/i }).click();
+    await expect(page.getByText(/Burak Özdemir/i)).toBeVisible();
+
+    // Reports -> Odoo BI Spreadsheet
+    await page.locator('aside a[href*="/reports"]').click();
+    await page.getByRole('button', { name: /Odoo BI Spreadsheet/i }).click();
+    await expect(page.getByText(/Canlı Formül Motoru/i)).toBeVisible();
+
+    expect(errors).toEqual([]);
   });
 });

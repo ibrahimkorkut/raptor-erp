@@ -22,6 +22,12 @@ import {
   FileSignature,
   Wand2,
   Search,
+  MessageCircle,
+  CalendarDays,
+  Megaphone,
+  Hammer,
+  GraduationCap,
+  ShoppingBag,
 } from 'lucide-react';
 import { useRaptor } from '@/lib/store';
 import { Input, PageHeader } from '@/components/ui/primitives';
@@ -44,6 +50,12 @@ const APPS = [
   { key: 'reports', href: '/reports', nameTr: 'Raporlar', descTr: 'Analitik, CSV & PDF', icon: BarChart3, color: 'from-blue-600 to-slate-900' },
   { key: 'integrations', href: '/integrations', nameTr: 'Entegrasyonlar', descTr: 'TCMB, RabbitMQ, API', icon: PlugZap, color: 'from-emerald-600 to-[#111612]' },
   { key: 'studio', href: '/settings?tab=studio', nameTr: 'Odoo Studio', descTr: 'Özel alan & otomasyon', icon: Wand2, color: 'from-lime-500 to-green-800' },
+  { key: 'discuss', href: '/discuss', nameTr: 'Discuss & Chat', descTr: 'Kanallar & canlı destek', icon: MessageCircle, color: 'from-emerald-500 to-teal-700' },
+  { key: 'calendar', href: '/calendar', nameTr: 'Takvim & Ajanda', descTr: 'Toplantı & tetkik planı', icon: CalendarDays, color: 'from-sky-500 to-blue-800' },
+  { key: 'marketing', href: '/marketing', nameTr: 'Pazarlama & Kupon', descTr: 'Kampanya, sadakat, NPS', icon: Megaphone, color: 'from-fuchsia-600 to-purple-900' },
+  { key: 'repairs', href: '/repairs', nameTr: 'Servis & Fason', descTr: 'RMA garanti & fason', icon: Hammer, color: 'from-orange-500 to-amber-800' },
+  { key: 'events', href: '/events', nameTr: 'Etkinlik & Eğitim', descTr: 'Fuar & eLearning akademi', icon: GraduationCap, color: 'from-indigo-500 to-violet-800' },
+  { key: 'ecommerce', href: '/ecommerce', nameTr: 'B2B e-Ticaret', descTr: 'Bayi mağazası & portal', icon: ShoppingBag, color: 'from-lime-600 to-[#1b4327]' },
   { key: 'settings', href: '/settings', nameTr: 'Ayarlar & RBAC', descTr: 'Modül mağazası & SaaS', icon: Settings, color: 'from-slate-600 to-slate-900' },
 ];
 
@@ -61,7 +73,7 @@ export default function AppsLauncherPage() {
     <div className="space-y-6">
       <PageHeader
         title="Odoo Uygulama Başlatıcı"
-        subtitle="RAPTOR ERP'nin tüm 18 kurumsal modülüne tek ekrandan hızlı geçiş."
+        subtitle="RAPTOR ERP'nin tüm 24 kurumsal modülüne tek ekrandan hızlı geçiş."
         actions={
           <div className="relative w-full sm:w-64">
             <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />

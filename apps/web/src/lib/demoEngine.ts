@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { AuthUser } from '@raptor/shared';
 
-const STORAGE_KEY = 'raptor_pages_demo_db_v2';
+const STORAGE_KEY = 'raptor_pages_demo_db_v3';
 
 interface TenantBundle {
   user: AuthUser;
@@ -48,6 +48,19 @@ interface TenantBundle {
   documents: any[];
   studioFields: any[];
   studioRules: any[];
+  discussChannels: any[];
+  discussMessages: any[];
+  calendarEvents: any[];
+  campaigns: any[];
+  loyaltyPrograms: any[];
+  surveys: any[];
+  repairOrders: any[];
+  subcontractOrders: any[];
+  corpEvents: any[];
+  courses: any[];
+  hrExpenses: any[];
+  hrAttendance: any[];
+  hrApplicants: any[];
 }
 
 interface DemoDb {
@@ -90,7 +103,7 @@ function seedDb(): DemoDb {
       { id: 'w-2', company_id: 'c-1', branch_id: 'b-1', code: 'BOSB-HAM', name: 'Hammadde Sac & Rulo Deposu', warehouse_type: 'RAW_MATERIAL', is_active: true },
       { id: 'w-3', company_id: 'c-2', branch_id: 'b-2', code: 'HOSAB-SVK', name: 'Hasanağa Sevkiyat Deposu', warehouse_type: 'DISPATCH', is_active: true },
     ],
-    modules: ['finance', 'sales', 'purchasing', 'inventory', 'manufacturing', 'pos', 'projects', 'helpdesk', 'maintenance', 'quality', 'documents', 'studio', 'crm', 'hr', 'reports', 'integrations'].map((module_key) => ({ module_key, enabled: true })),
+    modules: ['finance', 'sales', 'purchasing', 'inventory', 'manufacturing', 'pos', 'projects', 'helpdesk', 'maintenance', 'quality', 'documents', 'studio', 'discuss', 'calendar', 'marketing', 'repairs', 'events', 'ecommerce', 'crm', 'hr', 'reports', 'integrations'].map((module_key) => ({ module_key, enabled: true })),
     users: [
       { id: 'u-uld-1', email: 'admin@uludagoto.com.tr', full_name: 'Ahmet Yılmaz (Genel Müdür)', locale: 'tr-TR', is_active: true, totp_enabled: false },
       { id: 'u-uld-2', email: 'finans@uludagoto.com.tr', full_name: 'Zeynep Çelik (Finans Müdürü)', locale: 'tr-TR', is_active: true, totp_enabled: true },
@@ -274,6 +287,66 @@ function seedDb(): DemoDb {
       { id: 'sr-2', name: 'Fatura Kesilince → RabbitMQ & Bildirim', trigger_event: 'finance.invoice.issued', action_type: 'PUBLISH_WEBHOOK', enabled: true, run_count: 38 },
       { id: 'sr-3', name: 'QC Fail → Otomatik NCR Uyarısı', trigger_event: 'quality.check.failed', action_type: 'CREATE_QUALITY_ALERT', enabled: true, run_count: 5 },
     ],
+    discussChannels: [
+      { id: 'dc-1', name: 'genel', channel_type: 'CHANNEL', description: 'Tüm şirket duyuruları ve Bursa OSB gündemi', created_at: nowIso() },
+      { id: 'dc-2', name: 'bosb-uretim', channel_type: 'CHANNEL', description: 'Pres hattı, CNC ve vardiya koordinasyonu', created_at: nowIso() },
+      { id: 'dc-3', name: 'satis-ihracat', channel_type: 'CHANNEL', description: 'OEM teklifleri ve Gemlik liman planlaması', created_at: nowIso() },
+      { id: 'dc-4', name: 'canli-destek', channel_type: 'LIVECHAT', description: 'Müşteri portalı canlı sohbet kanalı', created_at: nowIso() },
+    ],
+    discussMessages: [
+      { id: 'dm-1', channel_id: 'dc-1', author_name: 'Ahmet Yılmaz (Genel Müdür)', body: 'Arkadaşlar 2027 Q1 BOSB üretim hedefimiz %18 arttı, tüm ekiplere teşekkürler.', created_at: nowIso() },
+      { id: 'dm-2', channel_id: 'dc-1', author_name: 'Zeynep Çelik (Finans Müdürü)', body: 'Aralık ayı GİB e-Fatura mutabakatı tamamlandı.', created_at: nowIso() },
+      { id: 'dm-3', channel_id: 'dc-2', author_name: 'Mehmet Aydın', body: 'BOSB-PRES-02 hattında kalıp değişimi 14:30’da tamamlanacak.', created_at: nowIso() },
+      { id: 'dm-4', channel_id: 'dc-3', author_name: 'Emre Koç', body: 'RheinAuto Stuttgart ATR.1 ihracat dosyası Gemlik gümrüğüne iletildi.', created_at: nowIso() },
+      { id: 'dm-5', channel_id: 'dc-4', author_name: 'Marmara OEM Temsilcisi', body: 'Merhaba, SO-BOSB-1041 sevkiyat saati hakkında bilgi alabilir miyiz?', created_at: nowIso() },
+    ],
+    calendarEvents: [
+      { id: 'cal-1', title: 'Marmara OEM Kalıp Revizyon Toplantısı', event_type: 'MEETING', event_date: today(), start_time: '10:00', end_time: '11:30', location: 'BOSB Yönetim Binası Oda B', attendees: 'Ahmet Y., Mehmet A.', notes: 'EV batarya muhafazası T1 deneme sonuçları', status: 'SCHEDULED', created_at: nowIso() },
+      { id: 'cal-2', title: 'IATF 16949 İç Tetkik Sahası', event_type: 'AUDIT', event_date: '2026-12-29', start_time: '09:00', end_time: '16:00', location: 'BOSB Ana Fabrika', attendees: 'Zeynep Ç., Kalite Ekibi', notes: 'Lot izlenebilirliği ve CMM kayıt kontrolü', status: 'SCHEDULED', created_at: nowIso() },
+      { id: 'cal-3', title: 'RheinAuto Heyeti Fabrika Ziyareti', event_type: 'FACTORY_VISIT', event_date: '2027-01-05', start_time: '13:30', end_time: '15:30', location: 'Hasanağa Pres Tesisi', attendees: 'Ahmet Y., Emre K.', notes: 'Stuttgart yıllık tedarik sözleşmesi öncesi tur', status: 'SCHEDULED', created_at: nowIso() },
+      { id: 'cal-4', title: 'KDV Beyanname Son Günü', event_type: 'DEADLINE', event_date: '2026-12-28', start_time: '17:00', end_time: '17:30', location: 'Finans Departmanı', attendees: 'Zeynep Ç.', notes: 'Nilüfer VD beyanı', status: 'SCHEDULED', created_at: nowIso() },
+    ],
+    campaigns: [
+      { id: 'cmp-1', name: '2027 OEM Yedek Parça Kataloğu', subject: 'Yeni Alüminyum Braket & Kalıp Serimiz Yayında', segment: 'TIER1_OEM', status: 'SENT', recipients_count: 185, open_rate: '46.2', click_rate: '14.5', sent_at: nowIso(), created_at: nowIso() },
+      { id: 'cmp-2', name: 'BOSB Bahar Kampanyası', subject: 'Toplu ST37 Sac Siparişlerinde %8 Avantaj', segment: 'ALL_CUSTOMERS', status: 'DRAFT', recipients_count: 320, open_rate: '0', click_rate: '0', sent_at: null, created_at: nowIso() },
+    ],
+    loyaltyPrograms: [
+      { id: 'lp-1', code: 'BOSB10', name: 'Bursa OSB Bayi %10 İndirimi', discount_pct: '10', min_order_amount: '5000', usage_count: 19, active: true },
+      { id: 'lp-2', code: 'RAPTOR15', name: 'Yıl Sonu Stratejik Ortak %15', discount_pct: '15', min_order_amount: '25000', usage_count: 7, active: true },
+    ],
+    surveys: [
+      { id: 'sv-1', title: '2026 OEM Teslimat & Kalite Memnuniyeti', target_group: 'TIER1_OEM', status: 'ACTIVE', responses_count: 42, nps_score: 74 },
+      { id: 'sv-2', title: 'Vardiya & İSG Çalışan Geri Bildirimi', target_group: 'EMPLOYEES', status: 'ACTIVE', responses_count: 68, nps_score: 61 },
+    ],
+    repairOrders: [
+      { id: 'rp-1', rma_no: 'RMA-BOSB01', customer_name: 'Nilüfer Otomotiv Sistemleri Ltd.', product_name: 'Progresif Sac Kesme Kalıbı P-900', issue_desc: 'Zımba ucu aşınması ve çapak problemi', warranty: true, parts_cost: '4200', labor_cost: '2800', status: 'UNDER_REPAIR' },
+      { id: 'rp-2', rma_no: 'RMA-BOSB02', customer_name: 'Marmara OEM Araç Montaj A.Ş.', product_name: 'Şasi Ön Bağlantı Braketi (Tier-1)', issue_desc: 'Nakliye kaynaklı yüzey çizik kontrolü', warranty: false, parts_cost: '650', labor_cost: '900', status: 'CONFIRMED' },
+    ],
+    subcontractOrders: [
+      { id: 'sc-1', order_no: 'FSN-4012', subcontractor_name: 'NOSAB Kataforez & Boya A.Ş.', product_name: 'Şasi Ön Bağlantı Braketi (Tier-1)', process_type: 'Kataforez Kaplama', qty_sent: '800', qty_received: '0', unit_fee: '18.50', status: 'SENT', due_date: '2027-01-04' },
+      { id: 'sc-2', order_no: 'FSN-4013', subcontractor_name: 'Kayapa Isıl İşlem Ltd.', product_name: 'Süspansiyon Salıncak Kolu Sol', process_type: 'Sertleştirme & Temperleme', qty_sent: '300', qty_received: '300', unit_fee: '24.00', status: 'RECEIVED', due_date: '2026-12-24' },
+    ],
+    corpEvents: [
+      { id: 'evt-1', title: 'Bursa Otomotiv & Kalıp Fuarı 2027', location: 'TÜYAP Bursa Fuar Merkezi', event_date: '2027-02-18', capacity: 250, registered_count: 142, category: 'TRADE_FAIR', status: 'UPCOMING' },
+      { id: 'evt-2', title: 'BOSB Yıl Sonu İnovasyon & IATF Zirvesi', location: 'BTSO Konferans Salonu', event_date: '2027-01-12', capacity: 120, registered_count: 89, category: 'SUMMIT', status: 'UPCOMING' },
+    ],
+    courses: [
+      { id: 'crs-1', title: 'IATF 16949 & PPAP Uygulamalı Eğitim', category: 'QUALITY', instructor: 'Zeynep Çelik', duration_min: 180, enrolled_count: 34, completion_pct: 75, certified_count: 21 },
+      { id: 'crs-2', title: 'RAPTOR ERP Pres Hattı & Barkod Kullanımı', category: 'OPERATIONS', instructor: 'Mehmet Aydın', duration_min: 90, enrolled_count: 48, completion_pct: 100, certified_count: 46 },
+    ],
+    hrExpenses: [
+      { id: 'exp-1', employee_name: 'Emre Koç', category: 'TRAVEL', description: 'Stuttgart müşteri ziyareti ulaşım & otel', amount: '18450', currency: 'TRY', expense_date: '2026-12-19', status: 'SUBMITTED' },
+      { id: 'exp-2', employee_name: 'Mehmet Aydın', category: 'EQUIPMENT', description: 'Dijital kumpas kalibrasyon ücreti', amount: '3200', currency: 'TRY', expense_date: '2026-12-21', status: 'APPROVED' },
+    ],
+    hrAttendance: [
+      { id: 'att-1', employee_name: 'Ahmet Yılmaz (Genel Müdür)', check_in: nowIso(), check_out: null, worked_hours: null, location: 'BOSB Ana Fabrika' },
+      { id: 'att-2', employee_name: 'Zeynep Çelik', check_in: new Date(Date.now() - 6.5 * 3600000).toISOString(), check_out: nowIso(), worked_hours: '6.50', location: 'BOSB Ana Fabrika' },
+    ],
+    hrApplicants: [
+      { id: 'app-1', full_name: 'Burak Özdemir', job_title: 'Kıdemli CNC Programcısı', email: 'burak.ozdemir@mail.com', source: 'LINKEDIN', expected_salary: '72000', stage: 'INTERVIEW' },
+      { id: 'app-2', full_name: 'Selin Aktaş', job_title: 'Kalite Mühendisi (IATF)', email: 'selin.aktas@mail.com', source: 'REFERRAL', expected_salary: '64000', stage: 'OFFER' },
+      { id: 'app-3', full_name: 'Caner Yıldız', job_title: 'Üretim Planlama Uzmanı', email: 'caner.y@mail.com', source: 'CAREER_PAGE', expected_salary: '55000', stage: 'NEW' },
+    ],
   };
 
   const ipekyolu: TenantBundle = {
@@ -317,6 +390,19 @@ function seedDb(): DemoDb {
     audits: [{ id: 'au-ipk', actor_email: 'admin@ipekyolutekstil.com.tr', action: 'tenant.seeded', entity_type: 'tenant', created_at: nowIso() }],
     events: [{ id: 'ev-ipk', routing_key: 'tenant.company.created', transport: 'pages-demo-bus', published_at: nowIso(), payload: { zone: 'DOSAB' } }],
     subscription: { plan_code: 'GROWTH', status: 'TRIAL', max_users: 35, max_companies: 3, max_warehouses: 10, used_users: 1, used_companies: 1, used_warehouses: 1 },
+    discussChannels: [{ id: 'dc-ipk-1', name: 'genel', channel_type: 'CHANNEL', description: 'DOSAB dokuma ve boyahane iletişimi', created_at: nowIso() }],
+    discussMessages: [{ id: 'dm-ipk-1', channel_id: 'dc-ipk-1', author_name: 'Fatma Aksoy', body: 'Milano koleksiyonu boyama lotu onaylandı.', created_at: nowIso() }],
+    calendarEvents: [{ id: 'cal-ipk-1', title: 'Milano Moda Kumaş Sunumu', event_type: 'MEETING', event_date: today(), start_time: '14:00', end_time: '15:00', location: 'DOSAB Showroom', attendees: 'Fatma A.', notes: 'Ekru saten numune seti', status: 'SCHEDULED', created_at: nowIso() }],
+    campaigns: [],
+    loyaltyPrograms: [{ id: 'lp-ipk-1', code: 'DOSAB10', name: 'Tekstil Toptan %10', discount_pct: '10', min_order_amount: '10000', usage_count: 3, active: true }],
+    surveys: [],
+    repairOrders: [],
+    subcontractOrders: [],
+    corpEvents: [],
+    courses: [],
+    hrExpenses: [],
+    hrAttendance: [],
+    hrApplicants: [],
   };
 
   return {
@@ -852,6 +938,222 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
     const r = t.studioRules.find((x) => x.id === id);
     if (r) { r.run_count += 1; pushAudit(t, 'studio.automation_tested', 'automation_rule'); saveDb(db); }
     return { ok: true } as T;
+  }
+
+  // ODOO COMMUNITY EXPANSION: DISCUSS
+  if (cleanPath === '/discuss/channels' && method === 'GET') return t.discussChannels as T;
+  if (cleanPath === '/discuss/channels' && method === 'POST') {
+    const ch = { id: uid('dc'), name: String(body.name || '').toLowerCase().trim(), channel_type: body.channel_type || 'CHANNEL', description: body.description || '', created_at: nowIso() };
+    t.discussChannels.push(ch);
+    saveDb(db);
+    return ch as T;
+  }
+  if (cleanPath.match(/^\/discuss\/channels\/[^/]+\/messages$/) && method === 'GET') {
+    const cid = cleanPath.split('/')[3];
+    return t.discussMessages.filter((m) => m.channel_id === cid) as T;
+  }
+  if (cleanPath.match(/^\/discuss\/channels\/[^/]+\/messages$/) && method === 'POST') {
+    const cid = cleanPath.split('/')[3];
+    const msg = { id: uid('dm'), channel_id: cid, author_name: t.user.full_name, body: body.body, created_at: nowIso() };
+    t.discussMessages.push(msg);
+    saveDb(db);
+    return msg as T;
+  }
+
+  // ODOO COMMUNITY EXPANSION: CALENDAR
+  if (cleanPath === '/calendar/events' && method === 'GET') return t.calendarEvents as T;
+  if (cleanPath === '/calendar/events' && method === 'POST') {
+    const ev = { id: uid('cal'), title: body.title, event_type: body.event_type || 'MEETING', event_date: body.event_date || today(), start_time: body.start_time || '09:00', end_time: body.end_time || '10:00', location: body.location || 'BOSB', attendees: body.attendees || '', notes: body.notes || '', status: 'SCHEDULED', created_at: nowIso() };
+    t.calendarEvents.push(ev);
+    saveDb(db);
+    return ev as T;
+  }
+  if (cleanPath.match(/^\/calendar\/events\/[^/]+\/status$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const ev = t.calendarEvents.find((x) => x.id === id);
+    if (ev) { ev.status = body.status; saveDb(db); }
+    return ev as T;
+  }
+  if (cleanPath.match(/^\/calendar\/events\/[^/]+$/) && method === 'DELETE') {
+    const id = cleanPath.split('/')[3];
+    t.calendarEvents = t.calendarEvents.filter((x) => x.id !== id);
+    saveDb(db);
+    return { ok: true } as T;
+  }
+
+  // ODOO COMMUNITY EXPANSION: MARKETING, LOYALTY, SURVEYS
+  if (cleanPath === '/marketing/campaigns' && method === 'GET') return t.campaigns as T;
+  if (cleanPath === '/marketing/campaigns' && method === 'POST') {
+    const c = { id: uid('cmp'), name: body.name, subject: body.subject, segment: body.segment || 'ALL_CUSTOMERS', status: 'DRAFT', recipients_count: Number(body.recipients_count || 120), open_rate: '0', click_rate: '0', sent_at: null, created_at: nowIso() };
+    t.campaigns.unshift(c);
+    saveDb(db);
+    return c as T;
+  }
+  if (cleanPath.match(/^\/marketing\/campaigns\/[^/]+\/send$/) && method === 'POST') {
+    const id = cleanPath.split('/')[3];
+    const c = t.campaigns.find((x) => x.id === id);
+    if (c) { c.status = 'SENT'; c.sent_at = nowIso(); c.open_rate = '42.50'; c.click_rate = '11.80'; pushAudit(t, 'marketing.campaign_sent', 'campaign'); saveDb(db); }
+    return c as T;
+  }
+  if (cleanPath === '/marketing/loyalty' && method === 'GET') return t.loyaltyPrograms as T;
+  if (cleanPath === '/marketing/loyalty' && method === 'POST') {
+    const lp = { id: uid('lp'), code: String(body.code).toUpperCase(), name: body.name, discount_pct: String(body.discount_pct || 10), min_order_amount: String(body.min_order_amount || 0), usage_count: 0, active: true };
+    t.loyaltyPrograms.unshift(lp);
+    saveDb(db);
+    return lp as T;
+  }
+  if (cleanPath === '/marketing/surveys' && method === 'GET') return t.surveys as T;
+  if (cleanPath === '/marketing/surveys' && method === 'POST') {
+    const sv = { id: uid('sv'), title: body.title, target_group: body.target_group || 'CUSTOMERS', status: 'ACTIVE', responses_count: 0, nps_score: 0 };
+    t.surveys.unshift(sv);
+    saveDb(db);
+    return sv as T;
+  }
+
+  // ODOO COMMUNITY EXPANSION: REPAIRS (RMA) & SUBCONTRACTING
+  if (cleanPath === '/repairs/orders' && method === 'GET') return t.repairOrders as T;
+  if (cleanPath === '/repairs/orders' && method === 'POST') {
+    const rp = { id: uid('rp'), rma_no: `RMA-${uid('').slice(1, 7).toUpperCase()}`, customer_name: body.customer_name, product_name: body.product_name, issue_desc: body.issue_desc, warranty: body.warranty !== false, parts_cost: String(body.parts_cost || 0), labor_cost: String(body.labor_cost || 0), status: 'DRAFT' };
+    t.repairOrders.unshift(rp);
+    saveDb(db);
+    return rp as T;
+  }
+  if (cleanPath.match(/^\/repairs\/orders\/[^/]+\/status$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const rp = t.repairOrders.find((x) => x.id === id);
+    if (rp) { rp.status = body.status; saveDb(db); }
+    return rp as T;
+  }
+  if (cleanPath === '/repairs/subcontracting' && method === 'GET') return t.subcontractOrders as T;
+  if (cleanPath === '/repairs/subcontracting' && method === 'POST') {
+    const sc = { id: uid('sc'), order_no: `FSN-${uid('').slice(1, 7).toUpperCase()}`, subcontractor_name: body.subcontractor_name, product_name: body.product_name, process_type: body.process_type, qty_sent: String(body.qty_sent || 0), qty_received: '0', unit_fee: String(body.unit_fee || 0), status: 'SENT', due_date: body.due_date || today() };
+    t.subcontractOrders.unshift(sc);
+    saveDb(db);
+    return sc as T;
+  }
+  if (cleanPath.match(/^\/repairs\/subcontracting\/[^/]+\/receive$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const sc = t.subcontractOrders.find((x) => x.id === id);
+    if (sc) { sc.qty_received = sc.qty_sent; sc.status = 'RECEIVED'; saveDb(db); }
+    return sc as T;
+  }
+
+  // ODOO COMMUNITY EXPANSION: EVENTS & ELEARNING
+  if (cleanPath === '/events/list' && method === 'GET') return t.corpEvents as T;
+  if (cleanPath === '/events/list' && method === 'POST') {
+    const ev = { id: uid('evt'), title: body.title, location: body.location, event_date: body.event_date || today(), capacity: Number(body.capacity || 100), registered_count: 0, category: body.category || 'TRADE_FAIR', status: 'UPCOMING' };
+    t.corpEvents.unshift(ev);
+    saveDb(db);
+    return ev as T;
+  }
+  if (cleanPath.match(/^\/events\/[^/]+\/register$/) && method === 'POST') {
+    const id = cleanPath.split('/')[2];
+    const ev = t.corpEvents.find((x) => x.id === id);
+    if (ev) { ev.registered_count = Math.min(ev.capacity, ev.registered_count + 1); saveDb(db); }
+    return ev as T;
+  }
+  if (cleanPath === '/events/courses' && method === 'GET') return t.courses as T;
+  if (cleanPath === '/events/courses' && method === 'POST') {
+    const c = { id: uid('crs'), title: body.title, category: body.category || 'QUALITY', instructor: body.instructor, duration_min: Number(body.duration_min || 60), enrolled_count: 1, completion_pct: 0, certified_count: 0 };
+    t.courses.unshift(c);
+    saveDb(db);
+    return c as T;
+  }
+  if (cleanPath.match(/^\/events\/courses\/[^/]+\/progress$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const c = t.courses.find((x) => x.id === id);
+    if (c) {
+      const next = Math.min(100, Math.max(0, Number(body.completion_pct || 0)));
+      if (next === 100 && c.completion_pct < 100) c.certified_count += 1;
+      c.completion_pct = next;
+      saveDb(db);
+    }
+    return c as T;
+  }
+
+  // ODOO COMMUNITY EXPANSION: E-COMMERCE & PORTAL
+  if (cleanPath === '/ecommerce/catalog' && method === 'GET') return t.products as T;
+  if (cleanPath === '/ecommerce/checkout' && method === 'POST') {
+    const items = body.items || [];
+    if (!items.length) throw new Error('Sepet boş olamaz.');
+    const rawSub = items.reduce((s: number, i: any) => s + Number(i.quantity) * Number(i.unit_price), 0);
+    let discountPct = 0;
+    const code = String(body.promo_code || '').trim().toUpperCase();
+    if (code) {
+      const lp = t.loyaltyPrograms.find((x) => x.code.toUpperCase() === code && x.active);
+      if (lp) { discountPct = Number(lp.discount_pct); lp.usage_count += 1; }
+    }
+    const sub = rawSub * (1 - discountPct / 100);
+    const tax = sub * 0.2;
+    const grand = sub + tax;
+    const orderNo = `B2B-${uid('').slice(1, 7).toUpperCase()}`;
+    t.salesOrders.unshift({
+      id: uid('so'),
+      customer_id: t.customers[0]?.id || 'cu-1',
+      customer_name: body.customer_name || 'B2B Bayi Müşteri',
+      doc_type: 'ORDER',
+      order_no: orderNo,
+      order_date: today(),
+      status: 'CONFIRMED',
+      delivery_status: 'PENDING',
+      currency: 'TRY',
+      subtotal: sub.toFixed(2),
+      tax_total: tax.toFixed(2),
+      grand_total: grand.toFixed(2),
+      lines: items,
+    });
+    pushAudit(t, 'ecommerce.order_placed', 'sales_order');
+    saveDb(db);
+    return { ok: true, order_no: orderNo, discount_pct: discountPct, grand_total: grand.toFixed(2) } as T;
+  }
+  if (cleanPath === '/ecommerce/portal' && method === 'GET') {
+    return { orders: t.salesOrders.slice(0, 10), invoices: t.invoices.slice(0, 10), tickets: t.tickets.slice(0, 10) } as T;
+  }
+
+  // ODOO HR EXPANSION: EXPENSES, ATTENDANCE, APPLICANTS
+  if (cleanPath === '/hr/expenses' && method === 'GET') return t.hrExpenses as T;
+  if (cleanPath === '/hr/expenses' && method === 'POST') {
+    const ex = { id: uid('exp'), employee_name: body.employee_name, category: body.category || 'TRAVEL', description: body.description, amount: String(body.amount || 0), currency: body.currency || 'TRY', expense_date: body.expense_date || today(), status: 'SUBMITTED' };
+    t.hrExpenses.unshift(ex);
+    saveDb(db);
+    return ex as T;
+  }
+  if (cleanPath.match(/^\/hr\/expenses\/[^/]+\/decision$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const ex = t.hrExpenses.find((x) => x.id === id);
+    if (ex) { ex.status = body.status; saveDb(db); }
+    return ex as T;
+  }
+  if (cleanPath === '/hr/attendance' && method === 'GET') return t.hrAttendance as T;
+  if (cleanPath === '/hr/attendance/check-in' && method === 'POST') {
+    const att = { id: uid('att'), employee_name: body.employee_name || t.user.full_name, check_in: nowIso(), check_out: null, worked_hours: null, location: body.location || 'BOSB Ana Fabrika' };
+    t.hrAttendance.unshift(att);
+    saveDb(db);
+    return att as T;
+  }
+  if (cleanPath.match(/^\/hr\/attendance\/[^/]+\/check-out$/) && method === 'POST') {
+    const id = cleanPath.split('/')[3];
+    const att = t.hrAttendance.find((x) => x.id === id);
+    if (att) {
+      att.check_out = nowIso();
+      const hrs = (new Date(att.check_out).getTime() - new Date(att.check_in).getTime()) / 3600000;
+      att.worked_hours = Math.max(0.01, hrs).toFixed(2);
+      saveDb(db);
+    }
+    return att as T;
+  }
+  if (cleanPath === '/hr/applicants' && method === 'GET') return t.hrApplicants as T;
+  if (cleanPath === '/hr/applicants' && method === 'POST') {
+    const app = { id: uid('app'), full_name: body.full_name, job_title: body.job_title, email: body.email || null, source: body.source || 'LINKEDIN', expected_salary: String(body.expected_salary || 0), stage: 'NEW' };
+    t.hrApplicants.unshift(app);
+    saveDb(db);
+    return app as T;
+  }
+  if (cleanPath.match(/^\/hr\/applicants\/[^/]+\/stage$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[3];
+    const app = t.hrApplicants.find((x) => x.id === id);
+    if (app) { app.stage = body.stage; saveDb(db); }
+    return app as T;
   }
 
   return [] as unknown as T;

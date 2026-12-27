@@ -31,4 +31,10 @@ export const RAPTOR_TCODES: TCodeEntry[] = [
   { code: 'RPT01', route: '/reports', labelTr: 'Raporlar & Excel/PDF Dışa Aktarım', labelEn: 'Reports & CSV/PDF Export', module: 'reports', keywords: ['rapor', 'excel', 'csv', 'pdf', 'analytics', 'report'] },
   { code: 'INT01', route: '/integrations', labelTr: 'TCMB Kur, RabbitMQ & API Anahtarları', labelEn: 'FX Sync, RabbitMQ & API Keys', module: 'integrations', keywords: ['tcmb', 'kur', 'rabbitmq', 'api', 'webhook', 'ubl'] },
   { code: 'ADM01', route: '/settings', labelTr: 'Ayarlar, RBAC & Bursa OSB Modülleri', labelEn: 'Settings, RBAC & OSB Module Store', module: 'settings', keywords: ['ayar', 'rbac', 'rol', 'yetki', 'audit', 'modul', 'settings', 'admin'] },
+  { code: 'DIS01', route: '/discuss', labelTr: 'Discuss Ekip İletişimi & Canlı Destek', labelEn: 'Discuss Channels & Livechat', module: 'discuss', keywords: ['discuss', 'chat', 'mesaj', 'kanal', 'livechat', 'sohbet'] },
+  { code: 'CAL01', route: '/calendar', labelTr: 'Kurumsal Takvim & Ajanda', labelEn: 'Corporate Calendar & Agenda', module: 'calendar', keywords: ['takvim', 'calendar', 'toplanti', 'ajanda', 'visit', 'audit'] },
+  { code: 'MKT01', route: '/marketing', labelTr: 'Pazarlama, Sadakat Kuponları & Anketler', labelEn: 'Marketing, Loyalty & Surveys', module: 'marketing', keywords: ['pazarlama', 'marketing', 'kampanya', 'kupon', 'loyalty', 'anket', 'survey'] },
+  { code: 'RPR01', route: '/repairs', labelTr: 'Servis/Onarım (RMA) & Fason Üretim', labelEn: 'Repairs (RMA) & Subcontracting', module: 'repairs', keywords: ['servis', 'onarim', 'rma', 'repair', 'fason', 'subcontract', 'garanti'] },
+  { code: 'EVT01', route: '/events', labelTr: 'Fuar/Etkinlik & eLearning Akademi', labelEn: 'Events & eLearning Academy', module: 'events', keywords: ['fuar', 'etkinlik', 'event', 'egitim', 'akademi', 'elearning', 'kurs'] },
+  { code: 'ECO01', route: '/ecommerce', labelTr: 'B2B e-Ticaret & Müşteri Portalı', labelEn: 'B2B e-Commerce & Customer Portal', module: 'ecommerce', keywords: ['eticaret', 'ecommerce', 'bayi', 'magaza', 'shop', 'portal', 'b2b'] },
 ];

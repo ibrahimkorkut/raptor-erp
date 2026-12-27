@@ -1,9 +1,9 @@
 use axum::{
     extract::{Path, State},
-    routing::{get, patch},
+    routing::{get, patch, post},
     Json, Router,
 };
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
@@ -236,10 +236,263 @@ pub async fn decide_leave(
     Ok(Json(row))
 }
 
+// --- Odoo HR Expansion: Expenses, Attendance, Recruitment ---
+
+#[derive(Serialize, FromRow)]
+pub struct ExpenseDto {
+    pub id: Uuid,
+    pub employee_name: String,
+    pub category: String,
+    pub description: String,
+    pub amount: Decimal,
+    pub currency: String,
+    pub expense_date: NaiveDate,
+    pub status: String,
+}
+
+#[derive(Deserialize)]
+pub struct CreateExpenseReq {
+    pub employee_name: String,
+    pub category: Option<String>,
+    pub description: String,
+    pub amount: Decimal,
+    pub currency: Option<String>,
+    pub expense_date: Option<NaiveDate>,
+}
+
+#[derive(Serialize, FromRow)]
+pub struct AttendanceDto {
+    pub id: Uuid,
+    pub employee_name: String,
+    pub check_in: DateTime<Utc>,
+    pub check_out: Option<DateTime<Utc>>,
+    pub worked_hours: Option<Decimal>,
+    pub location: String,
+}
+
+#[derive(Deserialize)]
+pub struct CheckInReq {
+    pub employee_name: String,
+    pub location: Option<String>,
+}
+
+#[derive(Serialize, FromRow)]
+pub struct ApplicantDto {
+    pub id: Uuid,
+    pub full_name: String,
+    pub job_title: String,
+    pub email: Option<String>,
+    pub source: String,
+    pub expected_salary: Decimal,
+    pub stage: String,
+}
+
+#[derive(Deserialize)]
+pub struct CreateApplicantReq {
+    pub full_name: String,
+    pub job_title: String,
+    pub email: Option<String>,
+    pub source: Option<String>,
+    pub expected_salary: Option<Decimal>,
+}
+
+#[derive(Deserialize)]
+pub struct StageReq {
+    pub stage: String,
+}
+
+pub async fn list_expenses(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<ExpenseDto>>> {
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let rows = sqlx::query_as::<_, ExpenseDto>(
+        "SELECT id, employee_name, category, description, amount, currency, expense_date, status FROM hr_expenses ORDER BY created_at DESC",
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
+pub async fn create_expense(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Json(req): Json<CreateExpenseReq>,
+) -> ApiResult<Json<ExpenseDto>> {
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let row = sqlx::query_as::<_, ExpenseDto>(
+        r#"
+        INSERT INTO hr_expenses (tenant_id, employee_name, category, description, amount, currency, expense_date)
+        VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, CURRENT_DATE))
+        RETURNING id, employee_name, category, description, amount, currency, expense_date, status
+        "#,
+    )
+    .bind(auth.tenant_id)
+    .bind(req.employee_name.trim())
+    .bind(req.category.unwrap_or_else(|| "TRAVEL".to_string()).to_uppercase())
+    .bind(req.description.trim())
+    .bind(req.amount)
+    .bind(req.currency.unwrap_or_else(|| "TRY".to_string()))
+    .bind(req.expense_date)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+pub async fn decide_expense(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Path(id): Path<Uuid>,
+    Json(req): Json<LeaveDecisionReq>,
+) -> ApiResult<Json<ExpenseDto>> {
+    let status = req.status.to_uppercase();
+    if status != "APPROVED" && status != "REJECTED" {
+        return Err(ApiError::BadRequest("Decision must be APPROVED or REJECTED".into()));
+    }
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let row = sqlx::query_as::<_, ExpenseDto>(
+        r#"
+        UPDATE hr_expenses SET status = $1 WHERE id = $2
+        RETURNING id, employee_name, category, description, amount, currency, expense_date, status
+        "#,
+    )
+    .bind(&status)
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| ApiError::NotFound("Expense not found".into()))?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+pub async fn list_attendance(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<AttendanceDto>>> {
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let rows = sqlx::query_as::<_, AttendanceDto>(
+        "SELECT id, employee_name, check_in, check_out, worked_hours, location FROM hr_attendances ORDER BY check_in DESC LIMIT 100",
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
+pub async fn check_in(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Json(req): Json<CheckInReq>,
+) -> ApiResult<Json<AttendanceDto>> {
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let row = sqlx::query_as::<_, AttendanceDto>(
+        r#"
+        INSERT INTO hr_attendances (tenant_id, employee_name, location)
+        VALUES ($1, $2, $3)
+        RETURNING id, employee_name, check_in, check_out, worked_hours, location
+        "#,
+    )
+    .bind(auth.tenant_id)
+    .bind(req.employee_name.trim())
+    .bind(req.location.unwrap_or_else(|| "BOSB Ana Fabrika".to_string()))
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+pub async fn check_out(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<AttendanceDto>> {
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let row = sqlx::query_as::<_, AttendanceDto>(
+        r#"
+        UPDATE hr_attendances
+        SET check_out = NOW(),
+            worked_hours = ROUND((EXTRACT(EPOCH FROM (NOW() - check_in)) / 3600.0)::numeric, 2)
+        WHERE id = $1
+        RETURNING id, employee_name, check_in, check_out, worked_hours, location
+        "#,
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| ApiError::NotFound("Attendance record not found".into()))?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+pub async fn list_applicants(State(state): State<AppState>, auth: AuthContext) -> ApiResult<Json<Vec<ApplicantDto>>> {
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let rows = sqlx::query_as::<_, ApplicantDto>(
+        "SELECT id, full_name, job_title, email, source, expected_salary, stage FROM hr_applicants ORDER BY created_at DESC",
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
+pub async fn create_applicant(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Json(req): Json<CreateApplicantReq>,
+) -> ApiResult<Json<ApplicantDto>> {
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let row = sqlx::query_as::<_, ApplicantDto>(
+        r#"
+        INSERT INTO hr_applicants (tenant_id, full_name, job_title, email, source, expected_salary)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING id, full_name, job_title, email, source, expected_salary, stage
+        "#,
+    )
+    .bind(auth.tenant_id)
+    .bind(req.full_name.trim())
+    .bind(req.job_title.trim())
+    .bind(req.email)
+    .bind(req.source.unwrap_or_else(|| "LINKEDIN".to_string()))
+    .bind(req.expected_salary.unwrap_or(Decimal::ZERO))
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+pub async fn update_applicant_stage(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Path(id): Path<Uuid>,
+    Json(req): Json<StageReq>,
+) -> ApiResult<Json<ApplicantDto>> {
+    let stage = req.stage.to_uppercase();
+    if !matches!(stage.as_str(), "NEW" | "INTERVIEW" | "OFFER" | "HIRED") {
+        return Err(ApiError::BadRequest("Invalid applicant stage".into()));
+    }
+    let mut tx = begin_tenant_tx(&state.pool, auth.tenant_id, state.config.db_use_set_local_role).await?;
+    let row = sqlx::query_as::<_, ApplicantDto>(
+        r#"
+        UPDATE hr_applicants SET stage = $1 WHERE id = $2
+        RETURNING id, full_name, job_title, email, source, expected_salary, stage
+        "#,
+    )
+    .bind(&stage)
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| ApiError::NotFound("Applicant not found".into()))?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/departments", get(list_departments))
         .route("/employees", get(list_employees).post(create_employee))
         .route("/leaves", get(list_leaves).post(create_leave))
         .route("/leaves/{id}/decision", patch(decide_leave))
+        .route("/expenses", get(list_expenses).post(create_expense))
+        .route("/expenses/{id}/decision", patch(decide_expense))
+        .route("/attendance", get(list_attendance))
+        .route("/attendance/check-in", post(check_in))
+        .route("/attendance/{id}/check-out", post(check_out))
+        .route("/applicants", get(list_applicants).post(create_applicant))
+        .route("/applicants/{id}/stage", patch(update_applicant_stage))
 }

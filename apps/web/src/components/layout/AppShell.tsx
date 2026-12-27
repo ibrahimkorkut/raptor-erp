@@ -34,9 +34,17 @@ import {
   Globe,
   Menu,
   X,
+  MessageCircle,
+  CalendarDays,
+  Megaphone,
+  Hammer,
+  GraduationCap,
+  ShoppingBag,
+  HelpCircle,
 } from 'lucide-react';
 import { RaptorPixelHead } from '@/components/brand/RaptorPixelHead';
 import { CommandPalette } from './CommandPalette';
+import { ProductTour, hasCompletedTour } from '@/components/onboarding/ProductTour';
 import { useRaptor } from '@/lib/store';
 import { useIsFetching } from '@tanstack/react-query';
 import type { SupportedCurrency } from '@raptor/shared';
@@ -65,6 +73,12 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'helpdesk', href: '/helpdesk', labelKey: 'nav.helpdesk', icon: Headphones, tcode: 'HLP01', moduleFlag: 'helpdesk' },
   { key: 'documents', href: '/documents', labelKey: 'nav.documents', icon: FileSignature, tcode: 'DOC01', moduleFlag: 'documents' },
   { key: 'crm', href: '/crm', labelKey: 'nav.crm', icon: Users2, tcode: 'CRM01' },
+  { key: 'discuss', href: '/discuss', labelKey: 'nav.discuss', icon: MessageCircle, tcode: 'DIS01', moduleFlag: 'discuss' },
+  { key: 'calendar', href: '/calendar', labelKey: 'nav.calendar', icon: CalendarDays, tcode: 'CAL01', moduleFlag: 'calendar' },
+  { key: 'marketing', href: '/marketing', labelKey: 'nav.marketing', icon: Megaphone, tcode: 'MKT01', moduleFlag: 'marketing' },
+  { key: 'repairs', href: '/repairs', labelKey: 'nav.repairs', icon: Hammer, tcode: 'RPR01', moduleFlag: 'repairs' },
+  { key: 'events', href: '/events', labelKey: 'nav.events', icon: GraduationCap, tcode: 'EVT01', moduleFlag: 'events' },
+  { key: 'ecommerce', href: '/ecommerce', labelKey: 'nav.ecommerce', icon: ShoppingBag, tcode: 'ECO01', moduleFlag: 'ecommerce' },
   { key: 'hr', href: '/hr', labelKey: 'nav.hr', icon: UserCheck, tcode: 'HR01' },
   { key: 'reports', href: '/reports', labelKey: 'nav.reports', icon: BarChart3, tcode: 'RPT01' },
   { key: 'integrations', href: '/integrations', labelKey: 'nav.integrations', icon: PlugZap, tcode: 'INT01' },
@@ -99,10 +113,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
     setMobileNavOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!loading && user && !hasCompletedTour()) {
+      const timer = window.setTimeout(() => setTourOpen(true), 250);
+      return () => window.clearTimeout(timer);
+    }
+  }, [loading, user]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -147,6 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex bg-[#f8fafc] dark:bg-[#0b0f0c]">
       {/* Signature Raptor Dark Forest Sidebar (Desktop) */}
       <aside
+        data-tour="sidebar"
         className={`${
           collapsed ? 'w-[72px]' : 'w-64'
         } hidden lg:flex bg-[#111612] text-slate-300 border-r border-[#1c261e] flex-col justify-between flex-shrink-0 transition-all duration-200 sticky top-0 h-screen select-none`}
@@ -193,6 +216,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.key}
                   href={item.href}
+                  data-tour={item.key === 'discuss' ? 'nav-odoo' : item.key === 'manufacturing' ? 'nav-osb' : undefined}
                   title={`${t(item.labelKey)} (${item.tcode})`}
                   className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition ${
                     active
@@ -406,7 +430,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div data-tour="controls" className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Company Selector */}
             {companies.length > 0 && (
               <div className="hidden xl:flex items-center gap-1.5 bg-slate-50 dark:bg-[#131a15] border border-slate-200 dark:border-[#243227] rounded-xl px-2.5 py-1 shrink-0">
@@ -445,6 +469,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* ⌘K T-Code Search Trigger */}
             <button
+              data-tour="search"
               onClick={() => setCmdOpen(true)}
               aria-label="Search T-Code"
               className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 bg-slate-100/80 dark:bg-[#131a15] hover:bg-slate-200/70 dark:hover:bg-[#1b271e] border border-slate-200 dark:border-[#243227] rounded-xl text-xs text-slate-500 dark:text-slate-400 transition whitespace-nowrap shrink-0"
@@ -475,6 +500,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Globe className="w-3.5 h-3.5 text-[#1b4327] dark:text-[#4ade80] shrink-0" />
               {locale === 'tr-TR' ? 'TR' : 'EN'}
+            </button>
+
+            {/* Product Tour Replay */}
+            <button
+              onClick={() => setTourOpen(true)}
+              aria-label="Product Tour"
+              title={t('topbar.tour')}
+              className="p-2 rounded-xl border border-slate-200 dark:border-[#243227] bg-slate-50 dark:bg-[#131a15] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1b271e] transition shrink-0"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
             </button>
 
             {/* Theme Toggle */}
@@ -521,6 +556,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
+      <ProductTour
+        open={tourOpen}
+        onClose={() => setTourOpen(false)}
+        onComplete={() => setTourOpen(false)}
+      />
     </div>
   );
 }
