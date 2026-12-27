@@ -96,6 +96,20 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'settings', href: '/settings', labelKey: 'nav.settings', icon: Settings, tcode: 'ADM01' },
 ];
 
+/** Maps a notification to the screen where the user can act on it. */
+function resolveNotificationLink(title: string, body: string): string | null {
+  const t = `${title} ${body}`.toLowerCase();
+  if (/onay|approval|apr-|po-\d|talep/.test(t)) return '/approvals';
+  if (/kestirimci|bakım|sensör|sensor|arıza|oee|mes\b/.test(t)) return '/industrial';
+  if (/stok|stock|düşük|low-stock/.test(t)) return '/inventory';
+  if (/akış|flow|workflow/.test(t)) return '/flows';
+  if (/fatura|invoice|ödeme|payment/.test(t)) return '/finance';
+  if (/satış|sipariş|so-\d/.test(t)) return '/sales';
+  if (/satın alma|purchase/.test(t)) return '/purchasing';
+  if (/güvenlik|audit|oturum|giriş|login|security/.test(t)) return '/settings';
+  return null;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -601,7 +615,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       (notifFeed?.items ?? []).map((n) => (
                         <button
                           key={n.id}
-                          onClick={() => !n.read_at && markNotifRead.mutate(n.id)}
+                          onClick={() => {
+                            if (!n.read_at) markNotifRead.mutate(n.id);
+                            const href = resolveNotificationLink(n.title, n.body);
+                            if (href) {
+                              setNotifOpen(false);
+                              router.push(href);
+                            }
+                          }}
+                          title={resolveNotificationLink(n.title, n.body) ? 'İlgili sayfaya git' : undefined}
                           className={`w-full text-left p-2 rounded-xl border transition ${
                             n.read_at
                               ? 'bg-slate-50/50 dark:bg-[#0e140f] border-slate-100 dark:border-[#1f2b22] opacity-70'
