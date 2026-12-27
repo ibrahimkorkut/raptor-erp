@@ -1,8 +1,10 @@
 pub mod approvals;
 pub mod audit;
 pub mod auth;
+pub mod bi;
 pub mod calendar;
 pub mod chatter;
+pub mod copilot;
 pub mod crm;
 pub mod dashboard;
 pub mod discuss;
@@ -32,3 +34,4 @@ pub mod saas;
 pub mod sales;
 pub mod search;
 pub mod studio;
+pub mod workflows;

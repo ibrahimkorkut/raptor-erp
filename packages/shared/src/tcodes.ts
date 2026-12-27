@@ -14,6 +14,7 @@ export const RAPTOR_TCODES: TCodeEntry[] = [
   { code: 'APP01', route: '/apps', labelTr: 'Odoo Uygulama Başlatıcı (Tüm Modüller)', labelEn: 'Odoo App Launcher Grid', module: 'apps', keywords: ['app', 'apps', 'launcher', 'menu', 'odoo'] },
   { code: 'OV01', route: '/overview', labelTr: 'Genel Bakış & KPI Dashboard', labelEn: 'Overview & KPI Dashboard', module: 'overview', keywords: ['dashboard', 'kpi', 'home', 'ozet'] },
   { code: 'APR01', route: '/approvals', labelTr: 'Merkezi Onay & Görev Merkezi', labelEn: 'Central Approval & Task Center', module: 'approvals', keywords: ['onay', 'approval', 'gorev', 'talep', 'chain', 'zincir'] },
+  { code: 'FLW01', route: '/flows', labelTr: 'RAPTOR Flow Görsel İş Akışı', labelEn: 'RAPTOR Flow Automation', module: 'workflows', keywords: ['flow', 'workflow', 'otomasyon', 'akis', 'dag'] },
   { code: 'POS01', route: '/pos', labelTr: 'Satış Noktası (POS Terminal)', labelEn: 'Point of Sale (POS)', module: 'pos', keywords: ['pos', 'kasa', 'perakende', 'retail', 'fis', 'receipt'] },
   { code: 'PRJ01', route: '/projects', labelTr: 'Projeler, Görev Kanban & Zaman Çizelgesi', labelEn: 'Projects, Tasks & Timesheets', module: 'projects', keywords: ['proje', 'task', 'gorev', 'timesheet', 'zaman', 'kanban'] },
   { code: 'HLP01', route: '/helpdesk', labelTr: 'Yardım Masası & SLA Destek Talepleri', labelEn: 'Helpdesk & SLA Tickets', module: 'helpdesk', keywords: ['helpdesk', 'destek', 'ticket', 'sla', 'talep'] },

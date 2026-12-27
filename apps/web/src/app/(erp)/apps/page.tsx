@@ -29,6 +29,7 @@ import {
   GraduationCap,
   ShoppingBag,
   CheckSquare,
+  GitBranch,
 } from 'lucide-react';
 import { useRaptor } from '@/lib/store';
 import { Input, PageHeader } from '@/components/ui/primitives';
@@ -36,6 +37,7 @@ import { Input, PageHeader } from '@/components/ui/primitives';
 const APPS = [
   { key: 'overview', href: '/overview', nameTr: 'Genel Bakış', descTr: 'Canlı KPI & grafikler', icon: LayoutDashboard, color: 'from-[#1b4327] to-[#111612]' },
   { key: 'approvals', href: '/approvals', nameTr: 'Onay Merkezi', descTr: 'Çok kademeli karar akışı', icon: CheckSquare, color: 'from-amber-500 to-orange-700' },
+  { key: 'flows', href: '/flows', nameTr: 'RAPTOR Flow', descTr: 'Görsel otomasyon DAG', icon: GitBranch, color: 'from-lime-500 to-[#1b4327]' },
   { key: 'pos', href: '/pos', nameTr: 'POS Satış', descTr: 'Dokunmatik kasa & fiş', icon: Store, color: 'from-lime-500 to-emerald-700' },
   { key: 'sales', href: '/sales', nameTr: 'Satış (SD)', descTr: 'Teklif, sipariş, sevk', icon: TrendingUp, color: 'from-emerald-600 to-teal-800' },
   { key: 'crm', href: '/crm', nameTr: 'CRM', descTr: 'Fırsat Kanban hunisi', icon: Users2, color: 'from-sky-600 to-indigo-800' },

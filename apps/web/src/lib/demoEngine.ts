@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { AuthUser } from '@raptor/shared';
 
-const STORAGE_KEY = 'raptor_pages_demo_db_v5';
+const STORAGE_KEY = 'raptor_pages_demo_db_v6';
 
 interface TenantBundle {
   user: AuthUser;
@@ -1423,6 +1423,119 @@ export async function demoFetch<T>(path: string, options: RequestInit = {}): Pro
     return { ok: true } as T;
   }
   if (cleanPath === '/auth/login-history' && method === 'GET') return anyT.loginHistory as T;
+
+  // Phase 3: RAPTOR Flow, RAPTOR Copilot & Advanced BI (static demo shim)
+  if (!anyT.workflows) {
+    anyT.workflows = db.activeTenantSlug === 'uludag-otomotiv' ? [
+      {
+        id: 'wf-po-1', name: 'Satınalma Çok Kademeli Onay Akışı', description: '50.000 TRY üzeri PO için Müdür + Finans onayı.',
+        trigger_type: 'EVENT', trigger_event: 'purchasing.order.created', schedule_cron: null, enabled: true, version: 1, is_template: true, updated_at: nowIso(),
+        nodes: [
+          { id: 'n1', type: 'TRIGGER', label: 'Yeni PO', config: { event: 'purchasing.order.created' } },
+          { id: 'n2', type: 'CONDITION', label: 'Tutar > 50.000 TRY?', config: { field: 'amount', op: 'gt', value: 50000 } },
+          { id: 'n3', type: 'APPROVAL', label: 'Müdür + Finans Onayı', config: { entity_type: 'PURCHASE_ORDER', levels: 2 } },
+          { id: 'n4', type: 'ACTION', label: 'Ödeme Görevi & Bildirim', config: { action: 'NOTIFY', title: 'PO Onay Başlatıldı' } },
+        ],
+        edges: [{ from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3', condition: 'true' }, { from: 'n3', to: 'n4' }, { from: 'n2', to: 'n4', condition: 'false' }],
+      },
+    ] : [];
+  }
+  if (!anyT.workflowRuns) anyT.workflowRuns = [];
+  if (!anyT.aiLogs) anyT.aiLogs = [];
+  if (!anyT.aiProviders) anyT.aiProviders = [];
+  if (!anyT.biDashboards) anyT.biDashboards = [{ id: 'bi-1', name: 'Yönetici Kokpiti', department: 'EXECUTIVE', layout: [{ id: 'w1', type: 'KPI_FINANCE', title: 'Finansal Özet', order: 1 }, { id: 'w2', type: 'KPI_SALES', title: 'Satış Hunisi', order: 2 }] }];
+  if (!anyT.biReports) anyT.biReports = [{ id: 'rep-1', name: 'Aylık Finansal Performans', domain: 'FINANCE', schedule_cron: '0 9 1 * *', recipients: 'finans@uludagoto.com.tr', last_run_at: null }];
+
+  if (cleanPath === '/workflows' && method === 'GET') return anyT.workflows as T;
+  if (cleanPath === '/workflows' && method === 'POST') {
+    const wf = { id: uid('wf'), name: body.name, description: body.description || '', trigger_type: body.trigger_type || 'EVENT', trigger_event: body.trigger_event || null, schedule_cron: body.schedule_cron || null, nodes: body.nodes || [], edges: body.edges || [], enabled: true, version: 1, is_template: false, updated_at: nowIso() };
+    anyT.workflows.unshift(wf);
+    saveDb(db);
+    return wf as T;
+  }
+  if (cleanPath.match(/^\/workflows\/[^/]+$/) && method === 'PATCH') {
+    const id = cleanPath.split('/')[2];
+    const wf = anyT.workflows.find((x: any) => x.id === id);
+    if (wf && body.enabled !== undefined) { wf.enabled = body.enabled; wf.updated_at = nowIso(); saveDb(db); }
+    return wf as T;
+  }
+  if (cleanPath === '/workflows/runs' && method === 'GET') return anyT.workflowRuns as T;
+  if (cleanPath.match(/^\/workflows\/[^/]+\/run$/) && method === 'POST') {
+    const id = cleanPath.split('/')[2];
+    const wf = anyT.workflows.find((x: any) => x.id === id);
+    const amt = Number(body.payload?.amount || 0);
+    const matched = amt > 50000;
+    const steps = (wf?.nodes || []).filter((n: any) => matched || n.type !== 'APPROVAL').map((n: any) => ({ id: uid('st'), node_id: n.id, node_type: n.type, node_label: n.label, status: 'OK', output_json: { matched } }));
+    const run = { id: uid('run'), workflow_id: id, status: 'COMPLETED', attempts: 1, started_at: nowIso(), steps };
+    anyT.workflowRuns.unshift(run);
+    saveDb(db);
+    return run as T;
+  }
+  if (cleanPath.match(/^\/workflows\/runs\/[^/]+\/retry$/) && method === 'POST') {
+    const id = cleanPath.split('/')[3];
+    const prev = anyT.workflowRuns.find((x: any) => x.id === id);
+    if (prev) { prev.attempts += 1; saveDb(db); }
+    return prev as T;
+  }
+  if (cleanPath === '/copilot/chat' && method === 'POST') {
+    const q = String(body.message || '').toLowerCase();
+    let reply = 'Satış, stok, finans, onay veya anomali sorusu sorabilirsiniz.';
+    let cards: any[] = [];
+    let proposal: any = null;
+    if (q.includes('bildirim') && q.includes('oluştur')) {
+      const aid = uid('ai'); const tok = uid('tok');
+      proposal = { action_id: aid, confirmation_token: tok, title: 'Kritik Stok Bildirimi', summary: 'Tüm kullanıcılara düşük stok uyarısı gönderilecektir.', tool_name: 'send_low_stock_notification' };
+      reply = 'Bu işlem veri değişikliği içerdiği için onayınız bekleniyor.';
+      anyT.aiLogs.unshift({ id: aid, action_type: 'WRITE_PROPOSAL', tool_name: 'send_low_stock_notification', status: 'PROPOSED', created_at: nowIso() });
+    } else if (q.includes('stok') || q.includes('azal')) {
+      const low = t.products.filter((p) => Number(p.total_on_hand) <= Number(p.min_stock) * 1.25);
+      cards = [{ label: 'Riskli SKU', value: String(low.length), tone: 'amber' }];
+      reply = `Kritik stok taraması: ${low.map((p) => `${p.sku} (${p.total_on_hand}/${p.min_stock})`).join(', ') || 'Tüm stoklar yeterli.'}`;
+    } else if (q.includes('finans') || q.includes('rapor')) {
+      const rev = t.invoices.filter((i) => i.invoice_type === 'SALES').reduce((s, i) => s + Number(i.grand_total), 0);
+      const exp = t.invoices.filter((i) => i.invoice_type === 'PURCHASE').reduce((s, i) => s + Number(i.grand_total), 0);
+      cards = [{ label: 'Gelir', value: `₺${rev.toLocaleString('tr-TR')}`, tone: 'green' }, { label: 'Gider', value: `₺${exp.toLocaleString('tr-TR')}`, tone: 'amber' }];
+      reply = `Finansal özet: Gelir ₺${rev.toLocaleString('tr-TR')}, Gider ₺${exp.toLocaleString('tr-TR')}, Net ₺${(rev - exp).toLocaleString('tr-TR')}.`;
+    } else if (q.includes('satış')) {
+      cards = [{ label: 'Sipariş Adedi', value: String(t.salesOrders.length), tone: 'blue' }];
+      reply = `Toplam ${t.salesOrders.length} satış siparişi kayıtlı.`;
+    } else if (q.includes('onay')) {
+      const pend = (anyT.approvalRequests || []).filter((a: any) => a.status === 'PENDING');
+      cards = [{ label: 'Bekleyen Onay', value: String(pend.length), tone: 'amber' }];
+      reply = `${pend.length} adet bekleyen onay talebiniz var.`;
+    }
+    saveDb(db);
+    return { conversation_id: body.conversation_id || uid('conv'), reply, tool_calls: [], data_cards: cards, proposal } as T;
+  }
+  if (cleanPath.match(/^\/copilot\/actions\/[^/]+\/confirm$/) && method === 'POST') {
+    const id = cleanPath.split('/')[3];
+    const log = anyT.aiLogs.find((x: any) => x.id === id);
+    if (log) { log.status = 'EXECUTED'; saveDb(db); }
+    return { ok: true } as T;
+  }
+  if (cleanPath === '/copilot/actions' && method === 'GET') return anyT.aiLogs as T;
+  if (cleanPath === '/copilot/providers' && method === 'GET') return anyT.aiProviders as T;
+  if (cleanPath === '/copilot/providers' && method === 'POST') {
+    const k = String(body.api_key || '');
+    const p = { id: uid('prv'), provider: body.provider, model_name: body.model_name, key_last4: k.slice(-4) || '****', is_active: true };
+    anyT.aiProviders = [p, ...anyT.aiProviders.filter((x: any) => x.provider !== p.provider)];
+    saveDb(db);
+    return p as T;
+  }
+  if (cleanPath === '/bi/dashboards' && method === 'GET') return anyT.biDashboards as T;
+  if (cleanPath === '/bi/reports' && method === 'GET') return anyT.biReports as T;
+  if (cleanPath === '/bi/reports' && method === 'POST') {
+    const r = { id: uid('rep'), name: body.name, domain: body.domain, schedule_cron: body.schedule_cron || null, recipients: body.recipients || null, last_run_at: null };
+    anyT.biReports.unshift(r);
+    saveDb(db);
+    return r as T;
+  }
+  if (cleanPath.startsWith('/bi/analytics') && method === 'GET') {
+    return { domain: 'FINANCE', columns: ['invoice_no', 'type', 'party', 'total', 'status'], rows: t.invoices.slice(0, 10).map((i) => ({ invoice_no: i.invoice_no, type: i.invoice_type, party: i.party_name, total: i.grand_total, status: i.status })) } as T;
+  }
+  if (cleanPath.match(/^\/bi\/reports\/[^/]+\/run$/) && method === 'POST') {
+    return { report_name: 'BI Raporu', result: { domain: 'FINANCE', columns: ['invoice_no', 'party', 'total'], rows: t.invoices.slice(0, 10).map((i) => ({ invoice_no: i.invoice_no, party: i.party_name, total: i.grand_total })) } } as T;
+  }
 
   return [] as unknown as T;
 }

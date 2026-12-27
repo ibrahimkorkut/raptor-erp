@@ -42,9 +42,11 @@ import {
   ShoppingBag,
   HelpCircle,
   CheckSquare,
+  Sparkles,
 } from 'lucide-react';
 import { RaptorPixelHead } from '@/components/brand/RaptorPixelHead';
 import { CommandPalette } from './CommandPalette';
+import { CopilotDrawer } from '@/components/copilot/CopilotDrawer';
 import { ProductTour, hasCompletedTour } from '@/components/onboarding/ProductTour';
 import { apiFetch } from '@/lib/api';
 import { useRaptor } from '@/lib/store';
@@ -64,6 +66,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'apps', href: '/apps', labelKey: 'nav.apps', icon: LayoutGrid, tcode: 'APP01' },
   { key: 'overview', href: '/overview', labelKey: 'nav.overview', icon: LayoutDashboard, tcode: 'OV01' },
   { key: 'approvals', href: '/approvals', labelKey: 'nav.approvals', icon: CheckSquare, tcode: 'APR01' },
+  { key: 'flows', href: '/flows', labelKey: 'nav.flows', icon: GitBranch, tcode: 'FLW01' },
   { key: 'pos', href: '/pos', labelKey: 'nav.pos', icon: Store, tcode: 'POS01', moduleFlag: 'pos' },
   { key: 'finance', href: '/finance', labelKey: 'nav.finance', icon: Landmark, tcode: 'FI01' },
   { key: 'sales', href: '/sales', labelKey: 'nav.sales', icon: TrendingUp, tcode: 'SD01' },
@@ -117,6 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [copilotOpen, setCopilotOpen] = useState(false);
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -134,6 +138,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCmdOpen((v) => !v);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setCopilotOpen((v) => !v);
       }
       if (e.key === 'Escape') {
         setMobileNavOpen(false);
@@ -522,6 +530,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {locale === 'tr-TR' ? 'TR' : 'EN'}
             </button>
 
+            {/* RAPTOR Copilot AI Trigger */}
+            <button
+              onClick={() => setCopilotOpen(true)}
+              aria-label="RAPTOR Copilot"
+              title="RAPTOR Copilot (⌘J)"
+              className="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-[#2c4d31] bg-[#111612] text-[#a3e635] hover:bg-[#1b2f1e] transition text-[11px] font-bold shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">AI</span>
+            </button>
+
             {/* Product Tour Replay */}
             <button
               onClick={() => setTourOpen(true)}
@@ -603,6 +622,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
+      <CopilotDrawer open={copilotOpen} onClose={() => setCopilotOpen(false)} />
       <ProductTour
         open={tourOpen}
         onClose={() => setTourOpen(false)}

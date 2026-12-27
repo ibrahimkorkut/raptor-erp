@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file following [Keep 
 
 ## [Unreleased] — v2.0.0-alpha
 
+### Phase 3 — RAPTOR Flow, RAPTOR Copilot & Advanced BI (Completed)
+- **Migration `0008_workflows_copilot_bi.sql`** (applied live to Supabase): 10 new `FORCE RLS` tables (`workflow_definitions`, `workflow_runs`, `workflow_step_runs`, `workflow_timers`, `ai_provider_configs`, `ai_conversations`, `ai_messages`, `ai_action_logs`, `bi_dashboards`, `bi_saved_reports`), 8 RBAC permissions, indexes, and Bursa OSB workflow/BI demo seeds.
+- **`RAPTOR Flow` (`modules/workflows.rs`, `/flows`, `FLW01`)**: Visual node DAG editor, safe condition branching (no `eval`), approval/notify/email/delay nodes, execution history & retry.
+- **`RAPTOR Copilot` (`modules/copilot.rs`, `CopilotDrawer` `⌘J`)**: Zero arbitrary SQL; RBAC-scoped typed tool calling; tenant-isolated queries; two-phase confirmation tokens for mutations; encrypted provider API key storage (`key_last4` only); full AI audit logs.
+- **Advanced BI (`modules/bi.rs`, `/reports`)**: Persisted custom dashboards, live domain analytics (`FINANCE`/`SALES`/`INVENTORY`/`DEPARTMENT`), saved & scheduled report runner + CSV/PDF export.
+- **Verification**: `13/13` Rust unit tests total (`unit_and_rls` 8/8 + `phase2_integration` 3/3 + `phase3_integration` 2/2) and live Supabase `phase3_flow_copilot_bi_rls_e2e` (**PASS** in 14.91s).
+
 ### Phase 2 — Security Hardening & Core Enterprise Foundation (Completed)
 - **Migration `0007_security_audit_approvals_search.sql`** (applied live to Supabase): `pg_trgm`, Audit 2.0 diff columns + immutability trigger (`prevent_audit_mutation`), `login_history`, `approval_chains`, `approval_requests`, `approval_steps`, `outbox_events`, `automation_rules.last_tested_at`, 22 composite/trigram indexes, 43 RBAC permission keys backfilled to `ADMIN`/`OWNER`, `FORCE RLS`, and 5 narrow `SECURITY DEFINER` helpers.
 - **Security fixes**: Enforced TOTP 2FA in `auth::login` (**SEC-01**), provisioned `raptor_app` in Docker + prod `rolbypassrls=false` startup check (**SEC-02**), enforced `require_permission` across all 31 modules & HR sub-modules (**SEC-03**), fail-fast prod JWT secrets (**SEC-04**), live `X-API-Key` auth & scope mapping (**SEC-05**), removed `x-powered-by` + proxy-aware rate limiting + Nginx HSTS/CSP (**SEC-06**), Audit 2.0 diffs/export + session/device management + login history (**SEC-08**), gated mobile demo password behind `__DEV__` (**SEC-09**), explicit CORS origin/headers (**SEC-10**).
