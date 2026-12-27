@@ -1,0 +1,32 @@
+# Environment & Secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node / Turborepo / Next.js / Expo
+node_modules/
+.next/
+.turbo/
+.expo/
+dist/
+out/
+coverage/
+*.tsbuildinfo
+
+# Rust
+target/
+apps/api/target/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Playwright / temporary verification
+playwright-report/
+test-results/
+tmp/

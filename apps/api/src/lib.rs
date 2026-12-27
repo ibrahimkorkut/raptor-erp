@@ -1,0 +1,75 @@
+pub mod config;
+pub mod crypto;
+pub mod error;
+pub mod infrastructure;
+pub mod middleware;
+pub mod modules;
+pub mod openapi;
+pub mod state;
+
+use axum::{http::Method, middleware as axum_mw, Router};
+use tower_http::{
+    compression::CompressionLayer,
+    cors::{Any, CorsLayer},
+    limit::RequestBodyLimitLayer,
+    trace::TraceLayer,
+};
+use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
+
+use crate::{
+    middleware::security::{rate_limit_mw, security_headers_mw},
+    openapi::ApiDoc,
+    state::AppState,
+};
+
+pub fn build_router(state: AppState) -> Router {
+    let cors = CorsLayer::new()
+        .allow_origin(
+            state
+                .config
+                .cors_origin
+                .parse::<axum::http::HeaderValue>()
+                .map(|v| tower_http::cors::AllowOrigin::exact(v))
+                .unwrap_or_else(|_| tower_http::cors::AllowOrigin::any()),
+        )
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        .allow_headers(Any);
+
+    let api_v1 = Router::new()
+        .merge(modules::health::router())
+        .nest("/auth", modules::auth::router())
+        .nest("/org", modules::organization::router())
+        .nest("/rbac", modules::rbac::router())
+        .nest("/modules", modules::modules_registry::router())
+        .nest("/audit-logs", modules::audit::router())
+        .nest("/dashboard", modules::dashboard::router())
+        .nest("/inventory", modules::inventory::router())
+        .nest("/sales", modules::sales::router())
+        .nest("/purchasing", modules::purchasing::router())
+        .nest("/finance", modules::finance::router())
+        .nest("/crm", modules::crm::router())
+        .nest("/hr", modules::hr::router())
+        .nest("/manufacturing", modules::manufacturing::router())
+        .nest("/reports", modules::reports::router())
+        .nest("/integrations", modules::integrations::router())
+        .nest("/saas", modules::saas::router());
+
+    Router::new()
+        .merge(SwaggerUi::new("/api/docs").url("/api/openapi.json", ApiDoc::openapi()))
+        .nest("/api/v1", api_v1)
+        .layer(RequestBodyLimitLayer::new(4 * 1024 * 1024))
+        .layer(CompressionLayer::new())
+        .layer(TraceLayer::new_for_http())
+        .layer(cors)
+        .layer(axum_mw::from_fn_with_state(state.clone(), rate_limit_mw))
+        .layer(axum_mw::from_fn(security_headers_mw))
+        .with_state(state)
+}

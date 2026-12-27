@@ -1,0 +1,17 @@
+pub mod audit;
+pub mod auth;
+pub mod crm;
+pub mod dashboard;
+pub mod finance;
+pub mod health;
+pub mod hr;
+pub mod integrations;
+pub mod inventory;
+pub mod manufacturing;
+pub mod modules_registry;
+pub mod organization;
+pub mod purchasing;
+pub mod rbac;
+pub mod reports;
+pub mod saas;
+pub mod sales;

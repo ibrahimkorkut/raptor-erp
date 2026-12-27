@@ -1,0 +1,38 @@
+name: RAPTOR ERP CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  rust-api:
+    name: Rust API (Check, Test, Clippy)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/api
+      - run: cargo check --all-targets
+      - run: cargo test --lib --tests
+
+  web-and-shared:
+    name: Web & Shared (Typecheck + Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm --workspace @raptor/shared run build
+      - run: npm --workspace @raptor/web run typecheck
+      - run: npm --workspace @raptor/web run build
